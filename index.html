@@ -221,7 +221,14 @@ h1 .h1-sub{font-size:17px;font-weight:600;letter-spacing:.01em}
 .p-body{display:block}
 .p-card{background:var(--card2);border:1px solid var(--line);border-radius:20px;padding:20px 18px;margin:0 0 16px;box-shadow:0 8px 28px rgba(90,70,140,.08)}
 .p-title{font-size:11px;letter-spacing:.24em;color:var(--dim);margin-bottom:8px}
-.p-master{font-size:25px;font-weight:800;color:var(--text);letter-spacing:.03em;line-height:1.35}
+.p-master{font-size:12.5px;font-weight:700;color:var(--sub);letter-spacing:.03em;line-height:1.6;margin-top:4px}
+/* 日主形象：大图为五行色光晕 + 干支意象，名字与属性一律小字 */
+.p-hero{display:flex;flex-direction:column;align-items:center;text-align:center;margin:6px 0 4px}
+.p-glyph{position:relative;width:104px;height:104px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:62px;line-height:1;margin:4px 0 10px}
+.p-glyph .gwx{position:absolute;right:-4px;bottom:-2px;width:34px;height:34px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:800;border:1px solid}
+.p-hero-type{font-size:12.5px;font-weight:800;letter-spacing:.1em;line-height:1.6}
 .p-sub2{font-size:12.5px;color:var(--sub);margin-top:6px;line-height:1.8}
 .p-note{font-size:11.5px;color:var(--dim);line-height:1.75;margin-top:10px;border-left:2px solid var(--line);padding-left:9px}
 .p-sec{background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:16px 16px 14px;margin:0 0 12px}
@@ -622,19 +629,26 @@ function makePoster(){
     }
   }
   x.textAlign="center";
-  x.fillStyle="#8A7FB0"; x.font="500 22px "+F; x.fillText("地球online 底层代码（专业版）", W/2, 72);
-  x.fillStyle="#9A8CBB"; x.font="400 19px "+F; x.fillText("命盘解读与职业取向", W/2, 100);
   var dG=C.dGan, master=GAN[dG]+C.dE;
-  x.fillStyle=(WX[C.dE]||WX["土"]).c; x.font="800 88px "+F;
-  x.fillText(master+"日主", W/2, 196);
-  x.fillStyle="#4A4070"; x.font="500 26px "+F;
-  x.fillText((SPEC_NAME[C.spec]||"正格 · 扶抑")+"　·　"+C.lv, W/2, 244);
-  gzText(LAST.bazi, W/2, 306, 34);
+  /* 与结果页同口径：日主意象大图为主视觉，名字小字；顶部标题已挪到落款处 */
+  var roleP=ROLE[dG]||{g:"✦",n:"",s:""};
+  var dc=(WX[C.dE]||WX["土"]);
+  var gg=x.createRadialGradient(W/2,124,10,W/2,124,112);
+  gg.addColorStop(0,dc.bg); gg.addColorStop(1,"rgba(255,255,255,0)");
+  x.fillStyle=gg; x.beginPath(); x.arc(W/2,124,112,0,7); x.fill();
+  x.strokeStyle=dc.bd; x.lineWidth=2; x.beginPath(); x.arc(W/2,124,80,0,7); x.stroke();
+  x.font="100px "+F; x.fillText(roleP.g, W/2, 170);
+  x.fillStyle=dc.c; x.font="700 24px "+F;
+  x.fillText(master+"日主 · "+ZHI[C.zhis[1]]+"月生", W/2, 236);
   x.fillStyle="#9A8CBB"; x.font="400 19px "+F;
-  x.fillText("四柱 "+ZHI[C.zhis[1]]+"月生　｜　旺衰量化 "+C.score, W/2, 346);
-  x.strokeStyle="rgba(140,110,200,.25)"; x.beginPath(); x.moveTo(P,376); x.lineTo(W-P,376); x.stroke();
+  x.fillText(roleP.n+" · "+roleP.s, W/2, 266);
+  gzText(LAST.bazi, W/2, 316, 34);
+  x.textAlign="center";
+  x.fillStyle="#4A4070"; x.font="500 22px "+F;
+  x.fillText((SPEC_NAME[C.spec]||"正格 · 扶抑")+"　·　"+C.lv+"　｜　旺衰量化 "+C.score, W/2, 354);
+  x.strokeStyle="rgba(140,110,200,.25)"; x.beginPath(); x.moveTo(P,384); x.lineTo(W-P,384); x.stroke();
 
-  var y=420;
+  var y=428;
   x.textAlign="left"; x.fillStyle="#8A7FB0"; x.font="500 23px "+F; x.fillText("五行力量", P, y); y+=34;
   var tot=0; ELEM.forEach(function(e){ tot+=LAST.cnt[e]||0; }); if(!tot)tot=1;
   var mx=0; ELEM.forEach(function(e){ if((LAST.cnt[e]||0)>mx) mx=LAST.cnt[e]||0; }); if(!mx)mx=1;
@@ -674,8 +688,9 @@ function makePoster(){
   if(!C.xiSet.length){ x.fillStyle="#4A4070"; x.font="400 19px "+F; x.fillText("五行近于中和，不作硬性限制", P, y+2); y+=34; }
 
   y+=14;
-  x.fillStyle="#8A7FB0"; x.font="500 23px "+F; x.fillText("主推职能族 · "+DIMGOD[C.topDim], P, y); y+=34;
-  x.fillStyle="#4A4070"; x.font="600 23px "+F; x.fillText(C.fam.fam+"　"+C.fam.jobs.slice(0,3).map(function(j){return j[0];}).join(" · "), P, y); y+=44;
+  var U=useFamOf(C), UF=U.fam||C.fam;
+  x.fillStyle="#8A7FB0"; x.font="500 23px "+F; x.fillText("主推职能族 · 喜用 "+DIMGOD[U.d], P, y); y+=34;
+  x.fillStyle="#4A4070"; x.font="600 23px "+F; x.fillText(UF.fam+"　"+UF.jobs.slice(0,3).map(function(j){return j[0];}).join(" · "), P, y); y+=44;
 
   /* 大运起伏线：去掉条状图，改为曲线 + 人生阶段（与原版剧本曲线同一组 dvals） */
   x.fillStyle="#8A7FB0"; x.font="500 23px "+F; x.fillText("大运起伏 · 人生阶段", P, y); y+=34;
@@ -700,12 +715,13 @@ function makePoster(){
   });
   y=cy0+chh+40; x.textAlign="left";
 
-  x.textAlign="center"; x.fillStyle="#8A7FB0"; x.font="500 21px "+F;
-  x.fillText("想看自己的命局结构吗？", W/2, H-116);
-  x.fillStyle="#7C5CD6"; x.font="600 22px "+F;
-  x.fillText(CONFIG.siteUrl ? ("访问 "+CONFIG.siteUrl+" 查看") : ("私信或搜索 "+CONFIG.seller.replace("小红书 ","")+"（"+CONFIG.xhsId+"）"), W/2, H-84);
+  /* 落款：用正式产品名替代原来的私信引流，导出图不带任何联系方式 */
+  x.textAlign="center"; x.fillStyle="#8A7FB0"; x.font="500 22px "+F;
+  x.fillText("地球online 底层代码（专业版）", W/2, H-116);
+  x.fillStyle="#9A8CBB"; x.font="400 19px "+F;
+  x.fillText("命盘解读与职业取向", W/2, H-84);
   x.fillStyle="#A79DC0"; x.font="400 18px "+F;
-  x.fillText("算法自动生成 · 仅供传统结构研习与自我探索参考", W/2, H-48);
+  x.fillText("仅供传统文化研习与自我探索参考", W/2, H-48);
 
   var url=cv.toDataURL("image/png");
   document.getElementById("posterImg").src=url;
@@ -731,14 +747,14 @@ function savePoster(e){
 }
 
 
-/* ===== 专业版：五行配色表（用户拍板：木绿 / 火红 / 土褐 / 金黄 / 水蓝） =====
-   页面与海报共用这一张表。土褐与金黄在白底上对比弱，故字色取深一档，
-   底色只铺 10% 透明度，金另加描边。 */
+/* ===== 专业版：五行配色表（木绿 / 火红 / 土暗黄 / 金明黄 / 水蓝） =====
+   页面与海报共用这一张表。2026-12-11 用户调整：土由偏红褐改取金原来的暗黄，
+   金改明黄；两色同属黄系，靠明度区分（土深、金亮）。底色只铺低透明度，金另加描边。 */
 var WX={
  "木":{c:"#2E7D52",bg:"rgba(46,125,82,.10)", bd:"rgba(46,125,82,.42)", n:"绿"},
  "火":{c:"#BF4030",bg:"rgba(191,64,48,.10)", bd:"rgba(191,64,48,.42)", n:"红"},
- "土":{c:"#825335",bg:"rgba(130,83,53,.10)", bd:"rgba(130,83,53,.42)", n:"褐"},
- "金":{c:"#9A750C",bg:"rgba(184,146,30,.12)",bd:"rgba(154,117,12,.55)",n:"黄"},
+ "土":{c:"#9A750C",bg:"rgba(154,117,12,.10)", bd:"rgba(154,117,12,.42)", n:"褐"},
+ "金":{c:"#F0B400",bg:"rgba(240,180,0,.14)",bd:"rgba(200,145,0,.55)",n:"黄"},
  "水":{c:"#2C629F",bg:"rgba(44,98,159,.10)",bd:"rgba(44,98,159,.42)",n:"蓝"}
 };
 var DIMGOD={"人脉":"比劫","创意":"食伤","学习":"印星","资源":"财星","担当":"官杀"};
@@ -771,6 +787,16 @@ function xiWhyPro(spec,score,xiSet,jiSet,xiDims,jiDims){
     return "日主偏强（旺衰量化 "+score+"），宜以食伤、财星、官杀泄耗克抑，取之为喜用；印比助身者列为忌神。"+tail;
   return "五行近于中和，不作硬性扶抑，按十神倾向随势取用。"+tail;
 }
+/* 主推职能族只从喜用十神取用：最旺十神若为忌神一律不取，避免「忌神当主推」 */
+function useFamOf(C){
+  var seen={}, arr=[];
+  (C.xiDims||[]).forEach(function(d){ if(d&&!seen[d]){ seen[d]=1; arr.push(d); } });
+  if(!arr.length) return {d:C.topDim,s:C.secDim,fam:JOB[C.topDim],neutral:true,ji:[]};
+  arr.sort(function(a,b){ return (LAST.dims[b]||0)-(LAST.dims[a]||0); });
+  var js={}, ji=[];
+  (C.jiDims||[]).forEach(function(d){ if(d&&!js[d]){ js[d]=1; ji.push(d); } });
+  return {d:arr[0],s:(arr[1]||arr[0]),fam:JOB[arr[0]],neutral:false,ji:ji};
+}
 function wxOf(ganChar){ var k=GAN.indexOf(ganChar); return GAN_ELEM[k]||"土"; }
 function zhiElem(z){ return GAN_ELEM[GAN.indexOf(ZHI_MAIN[z])]||"土"; }
 function wxChip(txt,e,big){
@@ -795,6 +821,16 @@ function renderPro(){
   var dG=C.dGan, dE=C.dE, H="";
   var specName=SPEC_NAME[C.spec]||"正格 · 扶抑";
   var master=GAN[dG]+dE+"日主 · "+ZHI[C.zhis[1]]+"月生";
+  /* 日主形象：沿用第一款的十干意象大图（太阳／灯烛等），名字与五行属性压成小字 */
+  var role=ROLE[dG]||{g:"✦",n:"",s:""};
+  var dc=WX[dE]||WX["土"];
+  var hero='<div class="p-hero">'+
+    '<div class="p-glyph" style="background:radial-gradient(circle at 50% 40%,'+dc.bg+' 0%,rgba(255,255,255,.72) 82%);'+
+      'border:1px solid '+dc.bd+';box-shadow:0 10px 26px '+dc.bg+'">'+role.g+
+      '<span class="gwx" style="color:'+dc.c+';background:var(--card2);border-color:'+dc.bd+'">'+dE+'</span></div>'+
+    '<div class="p-hero-type" style="color:'+dc.c+'">'+role.n+' · '+role.s+'</div>'+
+    '<div class="p-master">'+master+'</div>'+
+    '</div>';
 
   /* 1 四柱命盘（分色：天干按本气五行，地支按本气，藏干各自分色；阴阳干区分深浅） */
   var pl="", labs=["年柱","月柱","日柱","时柱"];
@@ -811,7 +847,7 @@ function renderPro(){
       '<div class="plgod">'+god+' / '+zgod+'</div></div>';
   }
   H+='<div class="p-card"><div class="p-title">四柱命盘 · CHART</div>'+
-     '<div class="p-master">'+master+'</div>'+
+     hero+
      '<div class="p-sub2">格局 '+specName+'　｜　日主 '+C.lv+'（旺衰量化 '+C.score+'）</div>'+
      '<div class="pillars">'+pl+'</div>'+
      '</div>';
@@ -890,12 +926,22 @@ function renderPro(){
   H+='<div class="p-sec"><h3>慎入行业 · 避忌神</h3>'+avoid+
      '</div>';
 
-  /* 7 主推职能族 */
-  var fam=C.fam, jh="";
+  /* 7 主推职能族：只从喜用十神取用，忌神十神对应的职能族一律不列主推 */
+  var U=useFamOf(C), fam=U.fam||C.fam, jh="";
   fam.jobs.forEach(function(j){ jh+='<div class="pline" style="font-size:12.5px"><b>'+j[0]+'</b>　'+j[1]+'。</div>'; });
-  H+='<div class="p-sec"><h3>主推职能族 · 十神取用</h3>'+
-     '<div class="pline">十神以 <b>'+DIMGOD[C.topDim]+'</b> 最旺（对应'+C.topDim+'维 '+LAST.dims[C.topDim]+' 分），次为 <b>'+DIMGOD[C.secDim]+'</b>；主推 <b>'+fam.fam+'</b> 职能族。</div>'+jh+
-     '<div class="pwhy">解释：十神以 '+DIMGOD[C.topDim]+' 为用、'+DIMGOD[C.secDim]+' 次之，'+fam.fam+' 类职能的产出路径正落在这一组十神上；喜用 '+(C.xiSet.join("·")||"五行近于中和")+' 与之同频，故列为主推，其余职能族按十神强弱递减。</div></div>';
+  var xiGod=C.xiDims.map(function(d){return DIMGOD[d]||d;}).join("、")||"不作偏取";
+  var jiGod=C.jiDims.map(function(d){return DIMGOD[d]||d;}).join("、")||"无";
+  var objLine='命局十神以 <b>'+DIMGOD[C.topDim]+'</b> 最旺（对应'+C.topDim+'维 '+LAST.dims[C.topDim]+' 分），次为 <b>'+DIMGOD[C.secDim]+'</b>；'+
+    (C.jiDims.indexOf(C.topDim)>=0?'最旺者属忌神，取用不以最旺为准。':'最旺者未入忌神，主次仍依喜用定。');
+  var useLine=U.neutral
+    ? '五行近于中和，不作硬性扶抑，按十神倾向随势取用；主推 <b>'+fam.fam+'</b> 职能族。'
+    : '按喜用十神 <b>'+DIMGOD[U.d]+'</b> 为主'+(U.s!==U.d?'、'+DIMGOD[U.s]+' 为辅':'')+'，主推 <b>'+fam.fam+'</b> 职能族。';
+  var whyLine='解释：喜用 '+(C.xiSet.join("·")||"五行近于中和")+'（'+xiGod+'），忌神 '+(C.jiSet.join("·")||"无明显忌神")+'（'+jiGod+'）；'+
+    (U.neutral?'五行中和，按十神强弱随势取用。':'职能取用只从喜用十神落位，忌神十神 '+jiGod+' 对应的职能族不列主推。')+
+    fam.fam+' 类职能的产出路径落在 '+DIMGOD[U.d]+' 上，故列为主推，其余职能族按喜用十神强弱递减。';
+  H+='<div class="p-sec"><h3>主推职能族 · 取喜用</h3>'+
+     '<div class="pline">'+objLine+'</div><div class="pline">'+useLine+'</div>'+jh+
+     '<div class="pwhy">'+whyLine+'</div></div>';
 
   /* 8 干支关系 */
   H+='<div class="p-sec"><h3>干支关系 · RELATIONS</h3><div class="pline">'+C.relTxt+'</div>'+
