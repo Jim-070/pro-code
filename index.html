@@ -292,7 +292,7 @@ h1 .h1-sub{font-size:17px;font-weight:600;letter-spacing:.01em}
         <div class="gender"><button id="gm" onclick="pickGender('m')">男</button><button id="gf" onclick="pickGender('f')">女</button></div>
         <p class="wtip" id="gTip">请先点选性别</p></div>
       <button class="btn" onclick="run()">生 成 命 局 结 构</button>
-      <p class="tip">按出生地北京时间填写（23点起算次日子时）<br>本页仅供传统结构研习与自我探索参考</p>
+      <p class="tip">按出生地北京时间填写（23点起算次日子时）<br>仅供传统文化研习与自我探索参考</p>
     </div>
   </section>
 
@@ -313,7 +313,7 @@ h1 .h1-sub{font-size:17px;font-weight:600;letter-spacing:.01em}
       <button class="btn" onclick="makePoster()">生 成 命 局 结 构 卡</button>
       <button class="btn ghost" onclick="back()">重 新 排 盘</button>
       <div class="disc" id="r-unlocked-note" style="display:none">专业版已激活 · 本设备永久可查看</div>
-      <div class="disc">本结果由算法自动生成，仅供传统结构研习与自我探索参考，不构成任何专业建议</div>
+      <div class="disc">仅供传统文化研习与自我探索参考</div>
 
       <div id="legacy" style="display:none">
         <div id="r-glyph"></div><div id="r-type"></div><div id="r-sub"></div><div id="r-code"></div>
@@ -329,18 +329,10 @@ h1 .h1-sub{font-size:17px;font-weight:600;letter-spacing:.01em}
 <div class="umask" id="uMask">
   <div class="upanel">
     <h3 id="uTitle">解锁专业版 · 命盘解读与职业取向</h3>
-    <p class="upz"><b id="uPrice">¥59.8</b><small id="uPriceNote">专业版 · 本设备永久查看</small></p>
     <div class="uplist" id="uList"></div>
     <input id="codeInput" placeholder="粘贴专业版卡密  PRO-XXXXXX-X" autocomplete="off" spellcheck="false">
     <p class="uerr" id="uErr"></p>
-    <p class="utip" id="uTip"></p>
     <button class="btn" onclick="doUnlock()">确 认 解 锁</button>
-    <a class="btn" id="buyBtn" target="_blank" rel="noopener">去 支 付 · 自 动 发 卡 密</a>
-    <div class="uhow" id="uHow"></div>
-    <div class="qrbox" id="qrBox">
-      <img id="qrImg" alt="收款码" />
-      <div class="qtx"><b id="qrTitle">扫码支付</b><span id="qrNote">付款后请把订单截图私信发我</span></div>
-    </div>
     <button class="btn ghost" onclick="closeUnlock()">稍 后 再 说</button>
   </div>
 </div>
@@ -349,9 +341,9 @@ h1 .h1-sub{font-size:17px;font-weight:600;letter-spacing:.01em}
   <div class="gatepanel">
     <div class="gicon">🔒</div>
     <h3 id="gt">命局结构已排定</h3>
-    <p class="gsub" id="gs">四柱命盘、格局判定、十神分布、喜用行业与大运都在这里<br>专业版 ¥59.8 · 私信获取卡密</p>
+    <p class="gsub" id="gs">四柱命盘、格局判定、十神分布、喜用行业与大运都在这里</p>
     <button class="btn" onclick="openUnlock()">我 已 有 卡 密 · 立 即 激 活</button>
-    <div class="disc">本结果由算法自动生成，仅供娱乐与职业探索参考，不构成任何专业建议</div>
+    <div class="disc">仅供传统文化研习与自我探索参考</div>
   </div>
 </div>
 
@@ -367,13 +359,12 @@ h1 .h1-sub{font-size:17px;font-weight:600;letter-spacing:.01em}
 <script>
 /* ============ 商业化配置：只改这一段就行 ============ */
 var CONFIG={
-  price:"59.8",                // 专业版售价（唯一档）：解锁整份命局结构与职业取向报告
-  seller:"小红书 @天天.J",      // 私域引流主体
+  seller:"小红书 @天天.J",
   xhsId:"675110128",           // 小红书号
-  siteUrl:"",                  // 正式域名待新站点建好后回填；留空则结构卡只印小红书号
+  siteUrl:"",
   rareText:"",                  // 专业版不用稀有度营销文案
-  qr:"",                       // 收款码：私域私聊发送，页面不放
-  buyUrl:"",                   // 私域交付，不挂公开商品链接
+  qr:"",
+  buyUrl:"",
   secret:20261211,             // 卡密密钥：与第一款 20261007、第二款 20261016 互不相同
   prefix:"PRO-",               // 专业版卡密前缀（T- / XHS- / ZY- 已占用）
   offDaily:11,                 // 周更口令校验偏移：与 gen-codes-pro.js 一致
@@ -715,7 +706,6 @@ function makePoster(){
   });
   y=cy0+chh+40; x.textAlign="left";
 
-  /* 落款：用正式产品名替代原来的私信引流，导出图不带任何联系方式 */
   x.textAlign="center"; x.fillStyle="#8A7FB0"; x.font="500 22px "+F;
   x.fillText("地球online 底层代码（专业版）", W/2, H-116);
   x.fillStyle="#9A8CBB"; x.font="400 19px "+F;
@@ -973,7 +963,7 @@ function renderPro(){
      '<div class="psub">人生阶段 · 干支与十神</div>'+drow+
      '<div class="pline" style="margin-top:10px"><b>'+pp.n+'</b><br>'+pp.t+'</div>'+
      '</div>';
-  H+='<div class="p-legend">本页术语依传统命局结构表述，结论由算法自动生成，仅供研习与自我探索参考。</div>';
+  H+='<div class="p-legend">仅供传统文化研习与自我探索参考</div>';
   pb.innerHTML=H;
 }
 
@@ -1057,7 +1047,7 @@ function storeDel(k){
   try{ sessionStorage.removeItem(k); }catch(e){}
   delete MEM[k];
 }
-/* 档位：null = 未解锁（结果页被闸门遮住）；"pro" = 专业版 ¥59.8（唯一档） */
+/* 档位：null = 未解锁（结果页被闸门遮住）；"pro" = 专业版（唯一档） */
 function unlockTier(){
   var v=storeGet("cc_unlock");
   if(v==="pro"||v==="1") return "pro";   /* "1" 兼容旧版单档存档 */
@@ -1125,8 +1115,8 @@ function refreshGate(){
   var gt=document.getElementById("gt"), gs=document.getElementById("gs");
   if(gt) gt.textContent = QUOTA_BLOCKED ? "无法解读" : "命局结构已排定";
   if(gs) gs.innerHTML = QUOTA_BLOCKED
-    ? "已超过解读次数，无法解读。<br>请购买新的解锁码，粘贴新卡密激活后即可继续使用。"
-    : "四柱命盘、格局判定、十神分布、喜用行业与大运都在这里<br>专业版 ¥59.8 · 私信获取卡密";
+    ? ""
+    : "四柱命盘、格局判定、十神分布、喜用行业与大运都在这里";
 }
 /* mode 参数保留兼容（老链接可能带 openUnlock('try')），一律走完整版 */
 function openUnlock(mode){
@@ -1138,46 +1128,15 @@ function openUnlock(mode){
   document.getElementById("uMask").classList.add("show");
   setTimeout(function(){ var i=document.getElementById("codeInput"); if(i&&i.focus) i.focus(); },230);
 }
-/* 激活面板：只做「粘贴卡密激活」+ 小红书主页购买引导（个人售卖常态，页面内不售卖） */
 function renderUnlockPanel(){
-  var nm=CONFIG.seller.replace("小红书 @",""), url=CONFIG.buyUrl;
   var t=document.getElementById("uTitle");
   if(t) t.textContent="解锁专业版 · 命盘解读与职业取向";
-  var p=document.getElementById("uPrice"); if(p) p.textContent="¥"+CONFIG.price;
-  var pn=document.getElementById("uPriceNote"); if(pn) pn.textContent="专业版 · 本设备永久查看";
+  
+  
   var l=document.getElementById("uList");
   if(l) l.innerHTML="<span>专业版包含</span>四柱分色命盘（含藏干）· 格局与日主旺衰 · 五行力量 · 十神分布 · 喜用与忌神 · 宜忌行业（带依据）· 主推职能族 · 干支关系 · 大运区间 · 命局结构卡";
   var inp=document.getElementById("codeInput");
-  if(inp) inp.placeholder="粘贴完整版卡密  "+CONFIG.prefix+"XXXXXX-X";
-  var tip=document.getElementById("uTip");
-  if(tip){
-    if(!(CONFIG.qr||url)){
-      tip.textContent="专业版走私信交付：小红书搜索 "+CONFIG.xhsId+"（@"+nm+"）找到我，私信说明来意，卡密直接发你";
-    } else { tip.textContent=""; }
-  }
-  var bb=document.getElementById("buyBtn");
-  if(bb){
-    if(url){ bb.href=url; bb.style.display="block"; bb.textContent="去 支 付 ¥"+CONFIG.price+" · 自 动 发 卡 密"; }
-    else{ bb.style.display="none"; }
-  }
-  var img=document.getElementById("qrImg"), q=document.getElementById("qrBox");
-  if(img){ if(CONFIG.qr){ img.src=CONFIG.qr; img.style.display="block"; } else { img.style.display="none"; } }
-  var qt=document.getElementById("qrTitle"); if(qt) qt.textContent = CONFIG.qr ? ("扫码支付 ¥"+CONFIG.price) : "支付方式";
-  var qn=document.getElementById("qrNote");
-  if(qn) qn.textContent = url
-    ? "点上方绿色按钮进入购买页，支付成功即显示卡密"
-    : "付款后把订单截图私信发我（小红书搜索 "+CONFIG.xhsId+"，@"+nm+"），我发你卡密";
-  if(q) q.style.display = (CONFIG.qr||url) ? "flex" : "none";
-  var how=document.getElementById("uHow");
-  if(how){
-    if(url){
-      how.innerHTML="<b>付款后怎么拿到卡密？</b><br>· 自动：支付成功页会直接显示你的专属卡密，复制回来粘贴即可<br>· 没有自动发货时：把订单截图私信发我（小红书搜索 "+CONFIG.xhsId+"，@"+nm+"），我发你卡密";
-    } else if(CONFIG.qr){
-      how.innerHTML="<b>付款后怎么拿到卡密？</b><br>1. 扫上方收款码支付 ¥"+CONFIG.price+"<br>2. 把付款截图私信发我（小红书搜索 "+CONFIG.xhsId+"，@"+nm+"）<br>3. 我发你 "+CONFIG.prefix+"XXXXXX-X 格式的卡密，回来粘贴解锁";
-    } else {
-      how.innerHTML="<b>怎么拿到卡密？</b><br>1. 小红书搜索 "+CONFIG.xhsId+"（@"+nm+"）找到我<br>2. 私信说明要专业版（¥"+CONFIG.price+"）<br>3. 卡密发到你的私信，复制回来粘贴即可<br>4. 一码可看 3 个不同生辰，7 天内有效";
-    }
-  }
+  if(inp) inp.placeholder="粘贴专业版卡密  "+CONFIG.prefix+"XXXXXX-X";
 }
 /* 激活链接：#k=卡密 或 ?k=卡密，打开即自动解锁（返回 "pro"，未激活返回 false） */
 function autoActivateFromUrl(){
