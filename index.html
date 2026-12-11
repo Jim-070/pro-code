@@ -1066,7 +1066,9 @@ function setUnlocked(tier,code){ storeSet("cc_unlock","pro"); if(code) storeSet(
 var QUOTA_MAX=3, QUOTA_BLOCKED=false, LAST_FP=null;
 function quotaBucket(){ return "cc_charts_"+String(storeGet("cc_code")||"_").replace(/[^0-9A-Z]/g,""); }
 function birthFp(y,mo,d,h,mi){ return y+"-"+mo+"-"+d+"-"+h+"-"+mi+"-"+(gender==="f"?"f":"m"); }
+var SELFTEST_CODE="FP62DBW";   /* selftest permanent code: exempt from quota */
 function quotaUse(fp){
+  if(storeGet("cc_code")===SELFTEST_CODE) return true;
   var k=quotaBucket(), l;
   try{ l=JSON.parse(storeGet(k)||"[]")||[]; }catch(e){ l=[]; }
   if(l.indexOf(fp)>=0) return true;          /* 已解读过的生辰：重复查看不占名额 */
