@@ -236,13 +236,14 @@ h1 .h1-sub{font-size:17px;font-weight:600;letter-spacing:.01em}
 .p-sec .pline{font-size:13.5px;color:var(--text);line-height:1.85;margin:0 0 6px}
 .p-sec .pwhy{font-size:12.5px;color:var(--sub);line-height:1.8;margin-top:8px}
 .psub{font-size:11px;color:var(--dim);letter-spacing:.14em;margin:14px 0 6px}
-.pillars{display:flex;gap:6px;margin-top:14px}
-.pillar{flex:1;text-align:center;border:1px solid var(--line);border-radius:12px;padding:9px 3px 8px;background:var(--card)}
-.plab{font-size:10.5px;color:var(--dim);letter-spacing:.1em;margin-bottom:6px}
+.pillars{display:flex;gap:4px;margin-top:14px}
+.pillar{flex:1;min-width:0;text-align:center;border:1px solid var(--line);border-radius:12px;padding:9px 1px 8px;background:var(--card)}
+.plab{font-size:10px;color:var(--dim);letter-spacing:.06em;margin-bottom:6px}
 .gzg{display:block;font-size:24px;font-weight:800;line-height:1.25;border-radius:8px;padding:2px 0;margin:0 2px 4px;border:1px solid transparent}
 .gzz{display:block;font-size:24px;font-weight:800;line-height:1.25;border-radius:8px;padding:2px 0;margin:0 2px 4px;border:1px solid transparent}
-.plhid{font-size:10px;color:var(--sub);line-height:1.5;margin-top:2px}
-.plgod{font-size:10.5px;color:var(--dim);margin-top:3px}
+.plhid{font-size:9.5px;color:var(--sub);line-height:1.4;margin-top:2px;white-space:nowrap;letter-spacing:-.03em}
+.plgod{font-size:9.5px;color:var(--dim);margin-top:3px;white-space:nowrap;letter-spacing:-.03em}
+.nowrap{white-space:nowrap}
 .wxch{display:inline-block;font-size:12px;padding:2px 8px;border:1px solid;border-radius:20px;margin:2px 4px 2px 0;line-height:1.6}
 .wxch.big{font-size:13.5px;padding:4px 11px;font-weight:800}
 .wxrow{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:12px;color:var(--sub)}
@@ -255,7 +256,7 @@ h1 .h1-sub{font-size:17px;font-weight:600;letter-spacing:.01em}
 .godrow .gb{flex:1;height:8px;background:rgba(120,105,160,.12);border-radius:5px;overflow:hidden}
 .godrow .gb i{display:block;height:100%;border-radius:5px}
 .godrow .gv{width:34px;text-align:right;color:var(--dim);font-size:11px}
-.godrow .gw{width:58px;text-align:right;color:var(--dim);font-size:11px;flex:0 0 auto}
+.godrow .gw{width:58px;text-align:right;color:var(--dim);font-size:11px;flex:0 0 auto;white-space:nowrap}
 .tags2{display:flex;flex-wrap:wrap;gap:5px;margin:5px 0 8px}
 .tags2 span{font-size:11.5px;padding:3px 9px;border:1px solid;border-radius:8px;line-height:1.6}
 .stagerow{display:flex;align-items:center;gap:7px;font-size:11.5px;margin:6px 0;color:var(--sub);border-bottom:1px dashed var(--line);padding-bottom:5px}
@@ -680,7 +681,7 @@ function makePoster(){
 
   y+=14;
   var U=useFamOf(C), UF=U.fam||C.fam;
-  x.fillStyle="#8A7FB0"; x.font="500 23px "+F; x.fillText("主推职能族 · 喜用 "+DIMGOD[U.d], P, y); y+=34;
+  x.fillStyle="#8A7FB0"; x.font="500 23px "+F; x.fillText("主推职能族 · 用神 "+(C.yongE||"—")+"（"+DIMGOD[U.d]+"）", P, y); y+=34;
   x.fillStyle="#4A4070"; x.font="600 23px "+F; x.fillText(UF.fam+"　"+UF.jobs.slice(0,3).map(function(j){return j[0];}).join(" · "), P, y); y+=44;
 
   /* 大运起伏线：去掉条状图，改为曲线 + 人生阶段（与原版剧本曲线同一组 dvals） */
@@ -777,15 +778,20 @@ function xiWhyPro(spec,score,xiSet,jiSet,xiDims,jiDims){
     return "日主偏强（旺衰量化 "+score+"），宜以食伤、财星、官杀泄耗克抑，取之为喜用；印比助身者列为忌神。"+tail;
   return "五行近于中和，不作硬性扶抑，按十神倾向随势取用。"+tail;
 }
-/* 主推职能族只从喜用十神取用：最旺十神若为忌神一律不取，避免「忌神当主推」 */
+/* 主推职能族：用神为主、喜神为辅。用神固定取 xiSet[0]（源引擎 yongDim 口径），
+   不再按最旺十神或五维分数排主次；忌神十神对应职能族一律不取。 */
 function useFamOf(C){
   var seen={}, arr=[];
   (C.xiDims||[]).forEach(function(d){ if(d&&!seen[d]){ seen[d]=1; arr.push(d); } });
   if(!arr.length) return {d:C.topDim,s:C.secDim,fam:JOB[C.topDim],neutral:true,ji:[]};
-  arr.sort(function(a,b){ return (LAST.dims[b]||0)-(LAST.dims[a]||0); });
   var js={}, ji=[];
   (C.jiDims||[]).forEach(function(d){ if(d&&!js[d]){ js[d]=1; ji.push(d); } });
-  return {d:arr[0],s:(arr[1]||arr[0]),fam:JOB[arr[0]],neutral:false,ji:ji};
+  var yd=C.yongDim||arr[0];
+  if(ji.indexOf(yd)>=0) yd=arr[0];
+  var rest=(C.xiRestDims||arr.slice(1)).filter(function(d){ return d&&d!==yd&&ji.indexOf(d)<0; });
+  if(!rest.length) arr.forEach(function(d){ if(d!==yd&&ji.indexOf(d)<0) rest.push(d); });
+  rest.sort(function(a,b){ return (LAST.dims[b]||0)-(LAST.dims[a]||0); });
+  return {d:yd,s:(rest[0]||yd),fam:JOB[yd],neutral:false,ji:ji};
 }
 function wxOf(ganChar){ var k=GAN.indexOf(ganChar); return GAN_ELEM[k]||"土"; }
 function zhiElem(z){ return GAN_ELEM[GAN.indexOf(ZHI_MAIN[z])]||"土"; }
@@ -864,7 +870,7 @@ function renderPro(){
       '<span class="juflag" style="color:'+jc.c+';background:'+jc.bg+';border-color:'+jc.bd+'">局色 '+C.juE+'</span></div>';
   }
   H+='<div class="p-sec"><h3>格局判定 · PATTERN</h3>'+
-     '<div class="pline"><b>'+specName+'</b>　·　日主 '+C.lv+'　·　月令本气十神 '+C.monthGod+'</div>'+juTxt+
+     '<div class="pline"><b>'+specName+'</b>　·　日主 '+C.lv+'　·　<span class="nowrap">月令本气十神 '+C.monthGod+'</span></div>'+juTxt+
      '<div class="pwhy">依据 '+C.patternWhy+'</div>'+
      '</div>';
 
@@ -916,22 +922,18 @@ function renderPro(){
   H+='<div class="p-sec"><h3>慎入行业 · 避忌神</h3>'+avoid+
      '</div>';
 
-  /* 7 主推职能族：只从喜用十神取用，忌神十神对应的职能族一律不列主推 */
+  /* 7 主推职能族：用神为主、喜神为辅，只给结论不铺陈依据 */
   var U=useFamOf(C), fam=U.fam||C.fam, jh="";
   fam.jobs.forEach(function(j){ jh+='<div class="pline" style="font-size:12.5px"><b>'+j[0]+'</b>　'+j[1]+'。</div>'; });
-  var xiGod=C.xiDims.map(function(d){return DIMGOD[d]||d;}).join("、")||"不作偏取";
-  var jiGod=C.jiDims.map(function(d){return DIMGOD[d]||d;}).join("、")||"无";
-  var objLine='命局十神以 <b>'+DIMGOD[C.topDim]+'</b> 最旺（对应'+C.topDim+'维 '+LAST.dims[C.topDim]+' 分），次为 <b>'+DIMGOD[C.secDim]+'</b>；'+
-    (C.jiDims.indexOf(C.topDim)>=0?'最旺者属忌神，取用不以最旺为准。':'最旺者未入忌神，主次仍依喜用定。');
+  var eOfDim={}; Object.keys(C.dimOf||{}).forEach(function(e){ eOfDim[C.dimOf[e]]=e; });
+  var yongG=DIMGOD[U.d]||U.d, restG=(U.s!==U.d?(DIMGOD[U.s]||U.s):"");
   var useLine=U.neutral
     ? '五行近于中和，不作硬性扶抑，按十神倾向随势取用；主推 <b>'+fam.fam+'</b> 职能族。'
-    : '按喜用十神 <b>'+DIMGOD[U.d]+'</b> 为主'+(U.s!==U.d?'、'+DIMGOD[U.s]+' 为辅':'')+'，主推 <b>'+fam.fam+'</b> 职能族。';
-  var whyLine='解释：喜用 '+(C.xiSet.join("·")||"五行近于中和")+'（'+xiGod+'），忌神 '+(C.jiSet.join("·")||"无明显忌神")+'（'+jiGod+'）；'+
-    (U.neutral?'五行中和，按十神强弱随势取用。':'职能取用只从喜用十神落位，忌神十神 '+jiGod+' 对应的职能族不列主推。')+
-    fam.fam+' 类职能的产出路径落在 '+DIMGOD[U.d]+' 上，故列为主推，其余职能族按喜用十神强弱递减。';
+    : '用神 <b>'+(C.yongE||"—")+'</b>（'+yongG+'）为主'+
+      (restG?'、喜神 <b>'+(eOfDim[U.s]||"—")+'</b>（'+restG+'）为辅':'')+
+      '，主推 <b>'+fam.fam+'</b> 职能族。';
   H+='<div class="p-sec"><h3>主推职能族 · 取喜用</h3>'+
-     '<div class="pline">'+objLine+'</div><div class="pline">'+useLine+'</div>'+jh+
-     '<div class="pwhy">'+whyLine+'</div></div>';
+     '<div class="pline">'+useLine+'</div>'+jh+'</div>';
 
   /* 8 干支关系 */
   H+='<div class="p-sec"><h3>干支关系 · RELATIONS</h3><div class="pline">'+C.relTxt+'</div>'+
@@ -1484,19 +1486,37 @@ function run(){
     return baseCoeff(e)*cmode;
   }
   var dvals=[], dganL=[], dstageL=[], flipStages=[], hardStages=[];
+  /* 从格岁运破格：大运支与原局四支构成六合/三合/三会，化神不属印比则木根被合化，不判破格 */
+  var congSpec=(spec==="cong"||spec==="jiaCong");
+  var hz=[b.yZhi,b.mZhi,b.dZhi,b.hZhi];
+  var LH=[[0,1,"土"],[2,11,"木"],[3,10,"火"],[4,9,"金"],[5,8,"水"],[6,7,"土"]];
+  function heHuaClear(z){
+    var hua=[];
+    LH.forEach(function(p){
+      var q=(p[0]===z?p[1]:(p[1]===z?p[0]:-1));
+      if(q>=0&&hz.indexOf(q)>=0) hua.push(p[2]);
+    });
+    [].concat(SANHE,SANHUI).forEach(function(p){
+      var tri=p.slice(0,3);
+      if(tri.indexOf(z)>=0 && tri.every(function(t){return t===z||hz.indexOf(t)>=0;})) hua.push(p[3]);
+    });
+    if(!hua.length) return "";
+    if(hua.some(function(e){return e===dE||e===producer;})) return "";
+    return hua[0];
+  }
   dy.list.forEach(function(u,ki){
     var ge=GAN_ELEM[u.gan], ze=GAN_ELEM[GAN.indexOf(ZHI_MAIN[u.zhi])];
-    /* 从格 / 假从格：大运扶起「印比」（病神）→ 破格，旧势断裂的动荡期
-       —— 曲线按从格忌神正常低光，不翻高；仅标记 flipStages 用于文案警示（B-020 修订） */
-    var flip=((spec==="cong"||spec==="jiaCong") &&
-              (ge===dE||ge===producer||ze===dE||ze===producer));
+    var hua=congSpec?heHuaClear(u.zhi):"", zeff=hua||ze;
+    /* 从格 / 假从格：大运扶起「印比」（病神）→ 破格；地支已合化者不算 */
+    var flip=(congSpec &&
+              (ge===dE||ge===producer||zeff===dE||zeff===producer));
     /* 专精型（专旺/从强）：大运见「财官」→ 逆旺期
        厚积型/满溢型：大运再见「印比」（旺神加码）→ 逆风期 */
     var hard=((spec==="zhuanWang"||spec==="congQiang") &&
               (ge===ctrl||ge===controller||ze===ctrl||ze===controller));
     var hard2=((spec==="yinWang"||spec==="biWang") &&
               (ge===dE||ge===producer||ze===dE||ze===producer));
-    dvals.push(dcft(ge)*0.45+dcft(ze)*0.55);
+    dvals.push(dcft(ge)*0.45+dcft(zeff)*0.55);
     dganL.push(GAN[u.gan]+ZHI[u.zhi]);
     dstageL.push(STAGE[ki][0]);
     if(flip) flipStages.push(ki);
@@ -1581,6 +1601,7 @@ function run(){
     tally:tally,talents:talents,godWhite:{"比肩":"人脉","劫财":"人脉","食神":"创意","伤官":"创意",
       "正财":"资源","偏财":"资源","正官":"担当","七杀":"担当","正印":"学习","偏印":"学习"},
     xiSet:xiSet.slice(),jiSet:jiSet.slice(),xiDims:xiDims,jiDims:jiDims,dimOf:dimOf,
+    yongE:(xiSet[0]||""),yongDim:(xiDims[0]||""),xiRestE:xiSet.slice(1),xiRestDims:xiDims.slice(1),
     xiWhy:xiWhyPro(spec,score,xiSet,jiSet,xiDims,jiDims),
     patternWhy:(spec==="cong"||spec==="jiaCong")?"日主无实质根气，气势从旺神，喜忌与正格相反。":
       ((spec==="zhuanWang"||spec==="congQiang")?"旺神成势且无克损，顺其势而不逆制。":
