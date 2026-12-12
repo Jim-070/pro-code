@@ -826,6 +826,74 @@ function yongAudit(A){
   var assist=(contested&&A.xiSet.indexOf(best)>=0&&A.jiSet.indexOf(best)<0)?best:"";
   return {zero:zero,hits:hits,votes:votes,solid:solid,contested:contested,assist:assist,best:best,bestN:bn};
 }
+/* 用神四态与忌神制化（界荐 病药取象法 §4.1 之二 / 实战事业论断，2026-12-13 接入）
+   四态＝情 × 力：情看有没被合、冲、穿、紧贴克打断；力看地支有根（藏干加权）。
+   制化：病＝忌神侧最旺五行，制＝克病者（+3），化＝病所生（+1），五型通用，不逐类硬编码。
+   只作质量标注与兼行路径裁定，不改 dvals、不改 xiSet/jiSet、不改取用五层。
+   红线：忌神本身永不进推荐；制化神须在原局有效且落在喜用侧，才升格为兼行路径。 */
+var GAN_HE=[[0,5,"土"],[1,6,"金"],[2,7,"水"],[3,8,"木"],[4,9,"火"]];
+function aliveOf(A,e){
+  var tou=false, root=0;
+  A.gans.forEach(function(g){ if(GAN_ELEM[g]===e) tou=true; });
+  A.zhis.forEach(function(z){ HIDDEN[z].forEach(function(h){ if(GAN_ELEM[h[0]]===e) root+=h[1]; }); });
+  return {tou:tou,root:root};
+}
+function brokenOf(A,e){
+  var out=[];
+  A.gans.forEach(function(g,i){
+    if(GAN_ELEM[g]!==e) return;
+    A.gans.forEach(function(h,j){
+      if(j===i||Math.abs(j-i)!==1) return;
+      if(GAN_HE.some(function(p){ return (p[0]===g&&p[1]===h)||(p[1]===g&&p[0]===h); })) out.push("合");
+      if((ei(GAN_ELEM[h])+3)%5===ei(e)) out.push("克");
+    });
+  });
+  A.zhis.forEach(function(z,i){
+    if(zhiElem(z)!==e) return;
+    A.zhis.forEach(function(z2,j){
+      if(i===j) return;
+      if(LIUHE.some(function(p){ return (p[0]===z&&p[1]===z2)||(p[1]===z&&p[0]===z2); })) out.push("合");
+      if(LIUCHONG.some(function(p){ return (p[0]===z&&p[1]===z2)||(p[1]===z&&p[0]===z2); })) out.push("冲");
+      if(LIUHAI.some(function(p){ return (p[0]===z&&p[1]===z2)||(p[1]===z&&p[0]===z2); })) out.push("穿");
+      if(XING3.some(function(p){ return p.indexOf(z)>=0&&p.indexOf(z2)>=0; })) out.push("刑");
+    });
+  });
+  var seen={};
+  return out.filter(function(x){ if(seen[x]) return false; seen[x]=1; return true; });
+}
+function tiYongOf(A){
+  var e=A.yongE||"", al=aliveOf(A,e), bk=brokenOf(A,e);
+  var st=(!al.root&&bk.length)?"无情无义":(al.root&&bk.length?"有力无情":(al.root?"有情有力":"有情无力"));
+  var mx=0;
+  ELEM.forEach(function(x){ if((A.cnt[x]||0)>mx) mx=A.cnt[x]||0; });
+  var r=mx?((A.cnt[e]||0)/mx):0;
+  return {state:st,root:al.root,tou:al.tou,broken:bk,grade:(r>=0.7?7:(r>=0.45?5:3))};
+}
+function zhiHuaOf(A){
+  if(A.spec==="cong"||A.spec==="jiaCong"||A.spec==="zhuanWang"||A.spec==="congQiang")
+    return {skip:true,bing:"",rel:"",pick:"",pickRel:"",way:"",ok:false,ge:""};
+  function relOf(x){ return (x===A.dE)?"比劫":((x===A.producer)?"印":((x===A.child)?"食伤":((x===A.ctrl)?"财":"官杀"))); }
+  function okOf(x){ var a=aliveOf(A,x), b=brokenOf(A,x); return (a.tou||a.root>0)&&b.length===0; }
+  /* 病从忌神里取最旺者（与取用五层病药层同口径），忌神为空才退回全局最旺；
+     否则可能取到用神本身，出现「以喜神化用神」这类自相矛盾的说法。 */
+  var pool=(A.jiSet&&A.jiSet.length)?A.jiSet:ELEM;
+  var bing="",bv=-1;
+  pool.forEach(function(x){ var v=A.cnt[x]||0; if(v>bv){bv=v;bing=x;} });
+  if(!bing) return {skip:true,bing:"",rel:"",pick:"",pickRel:"",way:"",ok:false,ge:""};
+  var rel=relOf(bing);
+  var zhi=ELEM[(ei(bing)+3)%5], hua=ELEM[(ei(bing)+1)%5];
+  var pick="",way="";
+  if(okOf(zhi)&&A.xiSet.indexOf(zhi)>=0&&A.jiSet.indexOf(zhi)<0){ pick=zhi; way="制"; }
+  else if(okOf(hua)&&A.xiSet.indexOf(hua)>=0&&A.jiSet.indexOf(hua)<0){ pick=hua; way="化"; }
+  var ge="";
+  if(rel==="食伤") ge=(way==="制")?"伤官佩印":"伤官生财";
+  else if(rel==="官杀") ge=(way==="制")?"食伤制杀":"杀印相生";
+  else if(rel==="印") ge=(way==="制")?"以财损印":"印重泄秀";
+  else if(rel==="比劫") ge=(way==="制")?"官杀制劫":"比劫泄秀";
+  else if(rel==="财") ge=(way==="制")?"比劫制财":"财旺生官";
+  return {skip:false,bing:bing,rel:rel,zhi:zhi,hua:hua,zhiOk:okOf(zhi),huaOk:okOf(hua),
+    pick:pick,pickRel:pick?relOf(pick):"",way:way,ok:!!pick,ge:pick?ge:""};
+}
 /* 主推职能族：用神为主、喜神为辅。用神固定取 xiSet[0]（源引擎 yongDim 口径），
    不再按最旺十神或五维分数排主次；忌神十神对应职能族一律不取。
    辅位优先采纳五层取用/多法同指的裁定，无裁定时回退五维分数。 */
@@ -957,10 +1025,19 @@ function renderPro(){
     var e=au.hits[i], c=e?WX[e]:null;
     lay+='<span class="wlay'+(e?" on":"")+'"'+(c?' style="color:'+c.c+';background:'+c.bg+';border-color:'+c.bd+'"':'')+'>'+n+(e?" "+e:"")+'</span>';
   });
+  var ty=C.tiYong||{}, zh=C.zhiHua||{}, gs={7:"七成",5:"五成",3:"三成"}[ty.grade]||"";
+  var tyLine=ty.state?('<div class="pline">用神成色　<b>'+ty.state+'</b>'+(gs?' · '+gs:'')+'</div>'):'';
+  var zhLine="";
+  if(!zh.skip){
+    zhLine=zh.ok
+      ? '<div class="pline">忌神制化　'+zh.rel+'有制（以<b>'+zh.pickRel+'</b>'+(zh.way==="制"?"制之":"化之")+(zh.ge?' · '+zh.ge:'')+'）</div>'
+      : '<div class="pline">忌神制化　'+(zh.rel||"—")+'无制</div>';
+  }
   H+='<div class="p-sec"><h3>喜用与忌神 · FAVORABLE</h3>'+
      '<div class="pline">喜用五行　'+(xi||"五行近于中和，不作偏取")+'</div>'+
      '<div class="pline">忌神五行　'+(ji||"无明显忌神")+'</div>'+
      '<div class="pline">取用五层　'+lay+'</div>'+
+     tyLine+zhLine+
      '<div class="pwhy">'+C.xiWhy+'</div>'+
      '</div>';
 
@@ -986,11 +1063,16 @@ function renderPro(){
   fam.jobs.forEach(function(j){ jh+='<div class="pline" style="font-size:12.5px"><b>'+j[0]+'</b>　'+j[1]+'。</div>'; });
   var eOfDim={}; Object.keys(C.dimOf||{}).forEach(function(e){ eOfDim[C.dimOf[e]]=e; });
   var yongG=DIMGOD[U.d]||U.d, restG=(U.s!==U.d?(DIMGOD[U.s]||U.s):"");
+  var zhh=C.zhiHua||{}, jian="";
+  if(zhh.ok&&zhh.pick&&zhh.pick!==C.yongE&&(eOfDim[U.s]||"")===zhh.pick){
+    jian='，以喜神'+zhh.way+' <b>'+zhh.bing+'</b>';
+  }
   var useLine=U.neutral
-    ? '五行近于中和，不作硬性扶抑，按十神倾向随势取用；主推 <b>'+fam.fam+'</b> 职能族。'
+    ? '五行近于中和，不作硬性扶抑，按十神倾向随势取用；主推 <b>'+fam.fam+'</b> 职能族'
     : '用神 <b>'+(C.yongE||"—")+'</b>（'+yongG+'）为主'+
       (restG?'、喜神 <b>'+(eOfDim[U.s]||"—")+'</b>（'+restG+'）为辅':'')+
-      '，主推 <b>'+fam.fam+'</b> 职能族。';
+      jian+'，主推 <b>'+fam.fam+'</b> 职能族';
+  useLine+='。';
   H+='<div class="p-sec"><h3>主推职能族 · 取喜用</h3>'+
      '<div class="pline">'+useLine+'</div>'+jh+'</div>';
 
@@ -1657,8 +1739,11 @@ function run(){
     dyVals:dvals};
   var _ya=yongAudit({spec:spec,score:score,gans:gans,zhis:zhis,dE:dE,producer:producer,child:child,
     xiSet:xiSet,jiSet:jiSet,juE:juE,yongE:(xiSet[0]||"")});
+  var _ty=tiYongOf({yongE:(xiSet[0]||""),gans:gans,zhis:zhis,cnt:cnt});
+  var _zh=zhiHuaOf({spec:spec,score:score,gans:gans,zhis:zhis,dE:dE,producer:producer,child:child,
+    ctrl:ctrl,controller:controller,xiSet:xiSet,jiSet:jiSet,cnt:cnt});
   LAST.proCtx={
-    audit:_ya,
+    audit:_ya,tiYong:_ty,zhiHua:_zh,
     gans:gans,zhis:zhis,dGan:b.dGan,dE:dE,producer:producer,child:child,ctrl:ctrl,controller:controller,
     lv:lv,score:score,spec:spec,specName:specName,monthGod:monthGod,
     juE:juE,juZhi:juZhi,juKind:juKind,relTxt:relTxt,buildTxt:buildTxt,
