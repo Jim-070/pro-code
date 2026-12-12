@@ -236,6 +236,9 @@ h1 .h1-sub{font-size:17px;font-weight:600;letter-spacing:.01em}
 .p-sec .pline{font-size:13.5px;color:var(--text);line-height:1.85;margin:0 0 6px}
 .p-sec .pwhy{font-size:12.5px;color:var(--sub);line-height:1.8;margin-top:8px}
 .psub{font-size:11px;color:var(--dim);letter-spacing:.14em;margin:14px 0 6px}
+.psub-r{float:right;letter-spacing:0;font-size:10px;color:var(--dim)}
+.wlay{display:inline-block;font-size:10.5px;padding:1px 7px;border:1px solid var(--line);border-radius:12px;margin:2px 5px 2px 0;color:var(--dim);line-height:1.7;white-space:nowrap}
+.wlay.on{font-weight:800}
 .pillars{display:flex;gap:4px;margin-top:14px}
 .pillar{flex:1;min-width:0;text-align:center;border:1px solid var(--line);border-radius:12px;padding:9px 1px 8px;background:var(--card)}
 .plab{font-size:10px;color:var(--dim);letter-spacing:.06em;margin-bottom:6px}
@@ -261,7 +264,7 @@ h1 .h1-sub{font-size:17px;font-weight:600;letter-spacing:.01em}
 .tags2 span{font-size:11.5px;padding:3px 9px;border:1px solid;border-radius:8px;line-height:1.6}
 .stagerow{display:flex;align-items:center;gap:7px;font-size:11.5px;margin:6px 0;color:var(--sub);border-bottom:1px dashed var(--line);padding-bottom:5px}
 .stagerow:last-child{border-bottom:0}
-.stagerow .sa{width:74px;flex:0 0 auto;color:var(--dim);font-size:11px}
+.stagerow .sa{width:52px;flex:0 0 auto;color:var(--dim);font-size:11.5px}
 .stagerow .sa b{color:var(--text);font-weight:700}
 .stagerow .sg{width:50px;flex:0 0 auto;font-weight:800;font-size:14px;letter-spacing:.04em}
 .stagerow .sn{width:44px;flex:0 0 auto;font-size:11px}
@@ -778,8 +781,54 @@ function xiWhyPro(spec,score,xiSet,jiSet,xiDims,jiDims){
     return "日主偏强（旺衰量化 "+score+"），宜以食伤、财星、官杀泄耗克抑，取之为喜用；印比助身者列为忌神。"+tail;
   return "五行近于中和，不作硬性扶抑，按十神倾向随势取用。"+tail;
 }
+/* 五层取用与多法同指（界荐 SKILL 第 4 步 / yongshen-geju 5.2、5.3，2026-12-12 接入）
+   零看结构（成立即终止）→ 一看月令调候（日干＋月令共定）→ 二看冲战通关（须有根）
+   → 三看强弱扶抑 → 四看病药（格局只作顺逆校验，不参与排序）。
+   冲突按 结构＞调候＞通关＞病药＞扶抑 裁；正格才作多法同指，从格无「多法」，禁跨层数票。
+   只用于校验成色与裁定辅位，主位仍沿用源引擎 yongE（已验收口径不翻）；
+   各层只落喜用五行，忌神一律不取，与 useFamOf 的取用红线一致。 */
+var YONG_LAYERS=["结构","调候","通关","病药","扶抑"];
+function yongAudit(A){
+  var hits={}, votes=[], zero=false;
+  function mark(i,e){ if(!e) return; hits[i]=e; votes.push([i,e]); }
+  var structural=(A.spec==="cong"||A.spec==="jiaCong"||A.spec==="zhuanWang"||A.spec==="congQiang");
+  var pow={}; ELEM.forEach(function(e){pow[e]=0;});
+  A.gans.forEach(function(g){ pow[GAN_ELEM[g]]+=1; });
+  A.zhis.forEach(function(z){ HIDDEN[z].forEach(function(h){ pow[GAN_ELEM[h[0]]]+=h[1]; }); });
+  if(structural){ zero=true; mark(0,A.juE||A.xiSet[0]||""); }
+  else{
+    var mz=A.zhis[1];
+    /* 亥子丑月喜火暖局，巳午未月喜水润局；春秋温平不另取 */
+    var tiao=(mz===11||mz===0||mz===1)?"火":((mz===5||mz===6||mz===7)?"水":"");
+    if(tiao&&tiao!==A.dE&&A.xiSet.indexOf(tiao)>=0) mark(1,tiao);
+    /* 两行相战（A 克 B），取 A 所生且生 B 者通关，须原局有根 */
+    var ord=ELEM.slice().sort(function(a,b){return pow[b]-pow[a];});
+    var a1=ord[0],a2=ord[1];
+    if(a1&&a2&&(ei(a1)+2)%5===ei(a2)){
+      var mid=ELEM[(ei(a1)+1)%5];
+      if(pow[mid]>0&&A.xiSet.indexOf(mid)>=0) mark(2,mid);
+    }
+    /* 病药：病药两型药即 xiSet[0]；其余以最旺忌神为病，取克病者为药 */
+    if(A.spec==="yinWang"||A.spec==="biWang") mark(3,A.xiSet[0]||"");
+    else if(A.jiSet.length){
+      var bing=A.jiSet.slice().sort(function(a,b){return pow[b]-pow[a];})[0];
+      var yao=ELEM[(ei(bing)+3)%5];
+      if(A.xiSet.indexOf(yao)>=0) mark(3,yao);
+    }
+    if(A.score<40) mark(4,A.producer);
+    else if(A.score>=60) mark(4,A.child);
+  }
+  var tally={}; votes.forEach(function(v){ tally[v[1]]=(tally[v[1]]||0)+1; });
+  var best="",bn=0;
+  Object.keys(tally).forEach(function(e){ if(tally[e]>bn){bn=tally[e]; best=e;} });
+  var solid=(!zero&&bn>=2&&best===A.yongE);
+  var contested=(!zero&&best&&best!==A.yongE);
+  var assist=(contested&&A.xiSet.indexOf(best)>=0&&A.jiSet.indexOf(best)<0)?best:"";
+  return {zero:zero,hits:hits,votes:votes,solid:solid,contested:contested,assist:assist,best:best,bestN:bn};
+}
 /* 主推职能族：用神为主、喜神为辅。用神固定取 xiSet[0]（源引擎 yongDim 口径），
-   不再按最旺十神或五维分数排主次；忌神十神对应职能族一律不取。 */
+   不再按最旺十神或五维分数排主次；忌神十神对应职能族一律不取。
+   辅位优先采纳五层取用/多法同指的裁定，无裁定时回退五维分数。 */
 function useFamOf(C){
   var seen={}, arr=[];
   (C.xiDims||[]).forEach(function(d){ if(d&&!seen[d]){ seen[d]=1; arr.push(d); } });
@@ -791,6 +840,10 @@ function useFamOf(C){
   var rest=(C.xiRestDims||arr.slice(1)).filter(function(d){ return d&&d!==yd&&ji.indexOf(d)<0; });
   if(!rest.length) arr.forEach(function(d){ if(d!==yd&&ji.indexOf(d)<0) rest.push(d); });
   rest.sort(function(a,b){ return (LAST.dims[b]||0)-(LAST.dims[a]||0); });
+  var au=C.audit||{}, pref=(C.dimOf&&au.assist)?(C.dimOf[au.assist]||""):"";
+  if(pref&&pref!==yd&&ji.indexOf(pref)<0&&rest.indexOf(pref)>0){
+    rest.splice(rest.indexOf(pref),1); rest.unshift(pref);
+  }
   return {d:yd,s:(rest[0]||yd),fam:JOB[yd],neutral:false,ji:ji};
 }
 function wxOf(ganChar){ var k=GAN.indexOf(ganChar); return GAN_ELEM[k]||"土"; }
@@ -899,9 +952,15 @@ function renderPro(){
   /* 五行只写字，颜色由色表直接呈现，不再括注颜色名 */
   var xi=C.xiSet.map(function(e){return wxChip(e,e,true);}).join("");
   var ji=C.jiSet.map(function(e){return wxChip(e,e,true);}).join("");
+  var au=C.audit||{hits:{}}, lay="";
+  YONG_LAYERS.forEach(function(n,i){
+    var e=au.hits[i], c=e?WX[e]:null;
+    lay+='<span class="wlay'+(e?" on":"")+'"'+(c?' style="color:'+c.c+';background:'+c.bg+';border-color:'+c.bd+'"':'')+'>'+n+(e?" "+e:"")+'</span>';
+  });
   H+='<div class="p-sec"><h3>喜用与忌神 · FAVORABLE</h3>'+
      '<div class="pline">喜用五行　'+(xi||"五行近于中和，不作偏取")+'</div>'+
      '<div class="pline">忌神五行　'+(ji||"无明显忌神")+'</div>'+
+     '<div class="pline">取用五层　'+lay+'</div>'+
      '<div class="pwhy">'+C.xiWhy+'</div>'+
      '</div>';
 
@@ -954,7 +1013,7 @@ function renderPro(){
     var v=C.dvals[k], good=(v>=0);
     var c=WX[ge], tag=C.hardStages.indexOf(k)>=0?"逆风":(C.flipStages.indexOf(k)>=0?"破格":(good?"得力":"耗神"));
     var tg=tenGod(dG,GAN.indexOf(gz.charAt(0)));
-    drow+='<div class="stagerow"><span class="sa"><b>'+STAGE[k][0]+'</b> '+STAGE[k][1]+'</span>'+
+    drow+='<div class="stagerow"><span class="sa"><b>'+STAGE[k][0]+'</b></span>'+
       '<span class="sg"><span style="color:'+c.c+'">'+gz.charAt(0)+'</span><span style="color:'+WX[ze].c+'">'+gz.charAt(1)+'</span></span>'+
       '<span class="sn">'+tg+'</span>'+
       '<span class="st">'+tag+'</span></div>';
@@ -962,7 +1021,7 @@ function renderPro(){
   var stageLbl=C.dganL.map(function(_,i){return STAGE[i]?STAGE[i][0]:"";});
   H+='<div class="p-sec"><h3>大运走势与节奏 · LUCK &amp; PACE</h3>'+
      '<div class="pcurve">'+curveSVG(C.dvals,C.dganL,stageLbl)+'</div>'+
-     '<div class="psub">人生阶段 · 干支与十神</div>'+drow+
+     '<div class="psub">人生阶段 · 干支与十神<span class="psub-r">天干定事，地支定成色</span></div>'+drow+
      '<div class="pline" style="margin-top:10px"><b>'+pp.n+'</b><br>'+pp.t+'</div>'+
      '</div>';
   H+='<div class="p-legend">仅供传统文化研习与自我探索参考</div>';
@@ -1596,7 +1655,10 @@ function run(){
     comboTxt:COMBO[[mainType,subType].sort().join("")],
     paceKey:paceKey,paceName:pace.n,paceTxt:pace.t,
     dyVals:dvals};
+  var _ya=yongAudit({spec:spec,score:score,gans:gans,zhis:zhis,dE:dE,producer:producer,child:child,
+    xiSet:xiSet,jiSet:jiSet,juE:juE,yongE:(xiSet[0]||"")});
   LAST.proCtx={
+    audit:_ya,
     gans:gans,zhis:zhis,dGan:b.dGan,dE:dE,producer:producer,child:child,ctrl:ctrl,controller:controller,
     lv:lv,score:score,spec:spec,specName:specName,monthGod:monthGod,
     juE:juE,juZhi:juZhi,juKind:juKind,relTxt:relTxt,buildTxt:buildTxt,
