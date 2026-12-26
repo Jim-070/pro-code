@@ -268,7 +268,9 @@ h1 .h1-sub{font-size:17px;font-weight:600;letter-spacing:.01em}
 .stagerow .sa b{color:var(--text);font-weight:700}
 .stagerow .sg{width:50px;flex:0 0 auto;font-weight:800;font-size:14px;letter-spacing:.04em}
 .stagerow .sn{width:44px;flex:0 0 auto;font-size:11px}
-.stagerow .st{margin-left:auto;flex:0 0 auto;font-size:10.5px;padding:1px 7px;border-radius:12px;background:rgba(140,110,200,.10);color:var(--sub)}
+.stagerow .stwrap{margin-left:auto;flex:0 0 auto;display:flex;gap:5px;align-items:center}
+.stagerow .st{flex:0 0 auto;font-size:10.5px;padding:1px 7px;border-radius:12px;background:rgba(140,110,200,.10);color:var(--sub);white-space:nowrap}
+.stagerow .st.huan{background:rgba(140,110,200,.22);color:var(--c2)}
 .pcurve{margin:2px 0 8px}
 .pcurve svg{display:block;width:100%;height:auto}
 .pradar{margin:0 0 6px}
@@ -894,6 +896,195 @@ function zhiHuaOf(A){
   return {skip:false,bing:bing,rel:rel,zhi:zhi,hua:hua,zhiOk:okOf(zhi),huaOk:okOf(hua),
     pick:pick,pickRel:pick?relOf(pick):"",way:way,ok:!!pick,ge:pick?ge:""};
 }
+/* ===== 三脚架扫雷与日主根气（界荐 三脚架模型_岁运判断 / 事业判断框架 §3.1 §3.2，2026-12-26 接入）
+   结构视角：主气（月令·方向）· 身气（日主旺衰与根气·本钱）· 用神（驾驭主气·手段）。
+   逐运三问：伤身气？伤用神？伤主气？任一角被拆＝坏运；不成格则看该运有没有补上缺角。
+   只在大运曲线底分上叠加结构修正，不改 xiSet / jiSet、取用五层、主推职能族与四态制化。
+   护栏：① 主气落忌神侧不作伤主气论（与喜忌冲突以喜忌为准）；
+         ② 从格 / 专旺 / 从强顺势不扫；③ 中和盘无喜用不扫；
+         ④ 衰者冲旺只免「冲」之破坏，不改底分；⑤ 合＞冲＞刑穿（贪合忘冲）。 */
+var HE_HUA=[[0,1,"土"],[2,11,"木"],[3,10,"火"],[4,9,"金"],[5,8,"水"],[6,7,"土"]];
+function eleOfZhi(z){ return GAN_ELEM[GAN.indexOf(ZHI_MAIN[z])]; }
+function nextE(e){ return ELEM[(ei(e)+1)%5]; }
+function isHePair(a,b){ return LIUHE.some(function(p){ return (p[0]===a&&p[1]===b)||(p[1]===a&&p[0]===b); }); }
+function huaOfHe(a,b){ var h=""; HE_HUA.forEach(function(p){ if((p[0]===a&&p[1]===b)||(p[1]===a&&p[0]===b)) h=p[2]; }); return h; }
+function isChongZ(a,b){ return LIUCHONG.some(function(p){ return (p[0]===a&&p[1]===b)||(p[1]===a&&p[0]===b); }); }
+function isHaiZ(a,b){ return LIUHAI.some(function(p){ return (p[0]===a&&p[1]===b)||(p[1]===a&&p[0]===b); }); }
+function isXingZ(a,b){ if(a===b) return ZIXING.indexOf(a)>=0; return XING3.some(function(p){ return p.indexOf(a)>=0&&p.indexOf(b)>=0; }); }
+function juOfZ(z,zhis){
+  var out=[];
+  [].concat(SANHE,SANHUI).forEach(function(p){
+    var tri=p.slice(0,3);
+    if(tri.indexOf(z)>=0 && tri.every(function(t){ return t===z||zhis.indexOf(t)>=0; })) out.push({e:p[3],tri:tri});
+  });
+  return out;
+}
+/* 一步大运对某五行 e 的作用：作用后 e 还透不透、还有多少根、被哪些形式碰过。
+   opt.zhiOnly 只论地支；opt.benOnly 只论本气根。 */
+function stageEffect(A,u,e,opt){
+  opt=opt||{};
+  var g=u.gan, z=u.zhi, ge=GAN_ELEM[g], ze=eleOfZhi(z);
+  var r={tou0:false,touAfter:false,root0:0,rootAfter:0,types:[],fan:false,boost:false};
+  if(!e) return r;
+  var gHeAny=A.gans.some(function(h){ return GAN_HE.some(function(p){ return (p[0]===g&&p[1]===h)||(p[1]===g&&p[0]===h); }); });
+  if(!opt.zhiOnly){
+    A.gans.forEach(function(h){
+      if(GAN_ELEM[h]!==e) return;
+      r.tou0=true; r.touAfter=true;
+      if(GAN_HE.some(function(p){ return (p[0]===g&&p[1]===h)||(p[1]===g&&p[0]===h); })){ r.touAfter=false; if(r.types.indexOf("合")<0) r.types.push("合"); }
+    });
+    /* 贪合忘克：运干已有合，不再论克；X 克 e ⇔ ei(X)+2 ≡ ei(e) */
+    if(!gHeAny && GAN_ELEM[g]!==e && (ei(ge)+2)%5===ei(e) && r.types.indexOf("克")<0) r.types.push("克");
+  }
+  var jus=juOfZ(z,A.zhis);
+  var zRoot=0;
+  HIDDEN[z].forEach(function(h){ if(GAN_ELEM[h[0]]===e) zRoot+=h[1]; });
+  A.zhis.forEach(function(t){
+    HIDDEN[t].forEach(function(h){
+      if(GAN_ELEM[h[0]]!==e) return;
+      var w=h[1], isBen=(eleOfZhi(t)===e);
+      if(opt.benOnly && !isBen) return;
+      r.root0+=w;
+      var f=1, tp="";
+      /* 合冲先后（合＞冲＞刑穿）逐对取一：冲在最前（丑未冲兼刑取冲），其次合（巳申合兼刑取合） */
+      if(isChongZ(z,t)){
+        var E=eleOfZhi(t), party=(A.cnt[E]||0)+(A.cnt[nextE(E)]||0), zc=(A.cnt[ze]||0);
+        if(party>=3.0 && zc<=1.0 && party>=zc*3){ r.fan=true; }  /* 衰者冲旺：来者反伤，根不动 */
+        else { f=0; tp="冲"; }
+      } else if(isHePair(z,t)){
+        if(huaOfHe(z,t)===e){ r.boost=true; } else { f=0; tp="合"; }
+      } else if(isHaiZ(z,t)){ f=0.3; tp="穿"; }
+      else if(isXingZ(z,t)){ f=0.5; tp="刑"; }
+      else {
+        for(var q=0;q<jus.length;q++){
+          if(jus[q].tri.indexOf(t)>=0){
+            if(jus[q].e===e){ r.boost=true; } else { f=0; tp="会"; }
+            break;
+          }
+        }
+      }
+      r.rootAfter+=w*f;
+      if(tp && r.types.indexOf(tp)<0) r.types.push(tp);
+    });
+  });
+  r.rootAfter+=zRoot;
+  if(zRoot>0) r.boost=true;
+  return r;
+}
+/* 日主根气：本气根落在年月还是日时；无本气根时印（梯子）是否透干有根 */
+function genQiOf(A){
+  var dE=A.dE, pro=A.producer, ben=[], rootW=0, yinRoot=0, yinTou=false;
+  A.zhis.forEach(function(z,i){
+    if(eleOfZhi(z)===dE) ben.push(i);
+    HIDDEN[z].forEach(function(h){
+      if(GAN_ELEM[h[0]]===dE) rootW+=h[1];
+      if(GAN_ELEM[h[0]]===pro) yinRoot+=h[1];
+    });
+  });
+  A.gans.forEach(function(g){ if(GAN_ELEM[g]===pro) yinTou=true; });
+  var dayBen=ben.some(function(i){return i>=2;}), yrBen=ben.some(function(i){return i<2;});
+  var pos=dayBen?"日时":(yrBen?"年月":(rootW>0?"余气":"无"));
+  return {ben:ben,pos:pos,hasBen:ben.length>0,rootW:rootW,yinTou:yinTou,yinRoot:yinRoot,yinOk:(yinTou&&yinRoot>0)};
+}
+/* 主气：月令本气；月令为禄刃（比劫）不作主气，从其余五行里取最旺者 */
+function mainQiOf(A){
+  var mz=A.zhis[1], mE=eleOfZhi(mz);
+  if(mE!==A.dE) return {e:mE};
+  var best="", bv=-1;
+  ELEM.forEach(function(x){ if(x===A.dE) return; var v=A.cnt[x]||0; if(v>bv){bv=v;best=x;} });
+  return {e:best};
+}
+/* 三脚架总表：A = {gans,zhis,dGan,dE,producer,child,ctrl,controller,score,spec,xiSet,jiSet,cnt,yongE,zhiHua,dy,base} */
+function sweepOf(A){
+  var out={skip:true,vals:(A.base||[]).map(function(x){ return Math.round(x*1000)/1000; }),stages:[],cheng:false,que:[],po:[],huan:[],mainE:"",shen:null};
+  var yong=A.yongE||"";
+  var shen=genQiOf(A); out.shen=shen;
+  var mq=mainQiOf(A); out.mainE=mq.e;
+  if(!yong) return out;
+  if(A.spec==="cong"||A.spec==="jiaCong"||A.spec==="zhuanWang"||A.spec==="congQiang") return out;
+  out.skip=false;
+  var yongTou=A.gans.some(function(g){ return GAN_ELEM[g]===yong; });
+  var shenOk=shen.hasBen||shen.yinOk;
+  out.cheng=!!(yongTou&&shenOk);
+  if(!yongTou) out.que.push("用神");
+  if(!shenOk) out.que.push("身气");
+  var zhi=A.zhiHua||{}, weak=A.score<40;
+  var mainTou=A.gans.some(function(g){ return GAN_ELEM[g]===mq.e; });
+  for(var k=0;k<A.dy.length;k++){
+    var u=A.dy[k], ge=GAN_ELEM[u.gan], ze=eleOfZhi(u.zhi);
+    var st={k:k,hit:[],bu:[],fan:false,huan:false,huaSha:false,base:A.base[k],v:0};
+    var judge=function(e,opt){
+      var r=stageEffect(A,u,e,opt);
+      var before=r.tou0||r.root0>0;
+      /* 用神被合走（透干被合）或根被拔尽 → 破；克或失根过半 → 损 */
+      var sev=before&&((r.tou0&&!r.touAfter)||(r.root0>0&&r.rootAfter<=0));
+      var min=!sev&&before&&(r.types.indexOf("克")>=0||(r.root0>0&&r.rootAfter<r.root0*0.5));
+      return {r:r,sev:sev,min:min,type:r.types[0]||""};
+    };
+    var jy=judge(yong);
+    if(jy.r.fan) st.fan=true;
+    if(jy.sev) st.hit.push({jiao:"用神",type:jy.type,severe:true});
+    else if(jy.min) st.hit.push({jiao:"用神",type:jy.type,severe:false});
+    if(weak){
+      if(!shen.hasBen){
+        if(A.producer!==yong){
+          var jp=judge(A.producer);
+          if(jp.r.fan) st.fan=true;
+          if(jp.sev) st.hit.push({jiao:"身气",type:jp.type,severe:true});
+          else if(jp.min) st.hit.push({jiao:"身气",type:jp.type,severe:false});
+        }
+      } else {
+        var jr=judge(A.dE,{zhiOnly:true,benOnly:true});
+        if(jr.r.fan) st.fan=true;
+        var onlyOne=(shen.ben.length===1)&&!jr.r.fan&&(jr.r.types.indexOf("冲")>=0||jr.r.types.indexOf("合")>=0||jr.r.types.indexOf("穿")>=0);
+        if(jr.sev||onlyOne) st.hit.push({jiao:"身气",type:jr.type,severe:true});
+        else if(jr.min) st.hit.push({jiao:"身气",type:jr.type,severe:false});
+      }
+    }
+    if(mq.e && mq.e!==yong && A.xiSet.indexOf(mq.e)>=0){
+      var jm=judge(mq.e);
+      if(jm.r.fan) st.fan=true;
+      if(jm.sev) st.hit.push({jiao:"主气",type:jm.type,severe:true});
+      else if(jm.min) st.hit.push({jiao:"主气",type:jm.type,severe:false});
+    }
+    if(!zhi.skip){
+      var heSha=(A.gans.some(function(h){ return GAN_ELEM[h]===A.controller && GAN_HE.some(function(p){ return (p[0]===u.gan&&p[1]===h)||(p[1]===u.gan&&p[0]===h); }); })
+        || A.zhis.some(function(t){ return eleOfZhi(t)===A.controller && isHePair(u.zhi,t); }));
+      if(zhi.ok && zhi.pick){
+        var covered=(zhi.pick===yong||zhi.pick===mq.e||(weak&&!shen.hasBen&&zhi.pick===A.producer));
+        var jz=judge(zhi.pick);
+        var mixed=heSha||jz.r.types.indexOf("合")>=0||jz.r.types.indexOf("冲")>=0;
+        if(mixed && !covered) st.hit.push({jiao:"制化",type:"合",severe:!!jz.sev});
+      } else if(!zhi.ok && zhi.bing===A.controller && heSha){ st.huaSha=true; }
+    }
+    if(mq.e && !mainTou && ge===mq.e) st.huan=true;
+    if(!out.cheng){
+      if(!yongTou && ge===yong) st.bu.push("用神");
+      if(!shenOk && (ge===A.producer||ze===A.producer||ze===A.dE)) st.bu.push("身气");
+    }
+    var sev=0,min=0;
+    st.hit.forEach(function(h){ if(h.severe) sev++; else min++; });
+    var v=A.base[k];
+    if(sev>0){ v=Math.min(v-0.45*sev-0.12*min,-0.30); st.bu=[]; }
+    else if(min>0) v=v-0.12*min;
+    if(st.bu.length) v=Math.max(v,0.25);
+    if(st.huaSha && sev===0) v=Math.max(v,0.15);
+    /* 衰者冲旺：冲不动旺神（不计破坏），但来者反伤、旺神激动，原本可得的喜用之力落空 → 不给正分 */
+    if(st.fan) v=Math.min(v,-0.30);
+    v=Math.max(-1,Math.min(1,Math.round(v*1000)/1000));
+    st.v=v; out.vals[k]=v;
+    if(sev>0 && out.cheng) out.po.push(k);
+    if(st.huan) out.huan.push(k);
+    out.stages.push(st);
+  }
+  return out;
+}
+function paceKeyOf(vals){
+  var avg=function(a){var t=0;a.forEach(function(v){t+=v;});return t/a.length;};
+  var v1=avg(vals.slice(0,3)), v2=avg(vals.slice(-3));
+  var mn=Math.min.apply(null,vals), mx=Math.max.apply(null,vals), sp=mx-mn;
+  return (sp>=1.75)?"bf":((sp<1.35)?"js":((v1-v2>0.25)?"qd":((v2-v1>0.25)?"hq":"js")));
+}
 /* 主推职能族：用神为主、喜神为辅。用神固定取 xiSet[0]（源引擎 yongDim 口径），
    不再按最旺十神或五维分数排主次；忌神十神对应职能族一律不取。
    辅位优先采纳五层取用/多法同指的裁定，无裁定时回退五维分数。 */
@@ -1026,6 +1217,10 @@ function renderPro(){
     lay+='<span class="wlay'+(e?" on":"")+'"'+(c?' style="color:'+c.c+';background:'+c.bg+';border-color:'+c.bd+'"':'')+'>'+n+(e?" "+e:"")+'</span>';
   });
   var ty=C.tiYong||{}, zh=C.zhiHua||{}, gs={7:"七成",5:"五成",3:"三成"}[ty.grade]||"";
+  var sq=C.shenQi||{};
+  var gq=sq.pos==="日时"?"日时强根 · 靠自己":(sq.pos==="年月"?"年月有根 · 靠平台":
+         (sq.yinOk?"无本气根 · 全赖印星":"无本气根 · 印亦无力"));
+  var gqLine=sq.pos?('<div class="pline">日主根气　'+gq+'</div>'):'';
   var tyLine=ty.state?('<div class="pline">用神成色　<b>'+ty.state+'</b>'+(gs?' · '+gs:'')+'</div>'):'';
   var zhLine="";
   if(!zh.skip){
@@ -1037,7 +1232,7 @@ function renderPro(){
      '<div class="pline">喜用五行　'+(xi||"五行近于中和，不作偏取")+'</div>'+
      '<div class="pline">忌神五行　'+(ji||"无明显忌神")+'</div>'+
      '<div class="pline">取用五层　'+lay+'</div>'+
-     tyLine+zhLine+
+     gqLine+tyLine+zhLine+
      '<div class="pwhy">'+C.xiWhy+'</div>'+
      '</div>';
 
@@ -1093,12 +1288,13 @@ function renderPro(){
   for(var k=0;k<C.dganL.length;k++){
     var gz=C.dganL[k], ge=wxOf(gz.charAt(0)), ze=zhiElem(ZHI.indexOf(gz.charAt(1)));
     var v=C.dvals[k], good=(v>=0);
-    var c=WX[ge], tag=C.hardStages.indexOf(k)>=0?"逆风":(C.flipStages.indexOf(k)>=0?"破格":(good?"得力":"耗神"));
+    var c=WX[ge], tag=C.hardStages.indexOf(k)>=0?"逆风":(C.flipStages.indexOf(k)>=0?"破格":(((C.poStages||[]).indexOf(k)>=0)?"破格":(good?"得力":"耗神")));
+    var huan=((C.huanStages||[]).indexOf(k)>=0);
     var tg=tenGod(dG,GAN.indexOf(gz.charAt(0)));
     drow+='<div class="stagerow"><span class="sa"><b>'+STAGE[k][0]+'</b></span>'+
       '<span class="sg"><span style="color:'+c.c+'">'+gz.charAt(0)+'</span><span style="color:'+WX[ze].c+'">'+gz.charAt(1)+'</span></span>'+
       '<span class="sn">'+tg+'</span>'+
-      '<span class="st">'+tag+'</span></div>';
+      '<span class="stwrap">'+(huan?'<span class="st huan">换主气</span>':'')+'<span class="st">'+tag+'</span></span></div>';
   }
   var stageLbl=C.dganL.map(function(_,i){return STAGE[i]?STAGE[i][0]:"";});
   H+='<div class="p-sec"><h3>大运走势与节奏 · LUCK &amp; PACE</h3>'+
@@ -1742,8 +1938,13 @@ function run(){
   var _ty=tiYongOf({yongE:(xiSet[0]||""),gans:gans,zhis:zhis,cnt:cnt});
   var _zh=zhiHuaOf({spec:spec,score:score,gans:gans,zhis:zhis,dE:dE,producer:producer,child:child,
     ctrl:ctrl,controller:controller,xiSet:xiSet,jiSet:jiSet,cnt:cnt});
+  var _dy=dy.list.map(function(u){ return {gan:u.gan,zhi:u.zhi}; });
+  var _sq=sweepOf({spec:spec,score:score,gans:gans,zhis:zhis,dGan:b.dGan,dE:dE,producer:producer,
+    child:child,ctrl:ctrl,controller:controller,xiSet:xiSet,jiSet:jiSet,cnt:cnt,
+    yongE:(xiSet[0]||""),zhiHua:_zh,dy:_dy,base:dvals});
   LAST.proCtx={
-    audit:_ya,tiYong:_ty,zhiHua:_zh,
+    audit:_ya,tiYong:_ty,zhiHua:_zh,sweep:_sq.stages,shenQi:_sq.shen,
+    chengGe:_sq.cheng,poStages:_sq.po,huanStages:_sq.huan,sweepQue:_sq.que,sweepSkip:_sq.skip,sweepMain:_sq.mainE,
     gans:gans,zhis:zhis,dGan:b.dGan,dE:dE,producer:producer,child:child,ctrl:ctrl,controller:controller,
     lv:lv,score:score,spec:spec,specName:specName,monthGod:monthGod,
     juE:juE,juZhi:juZhi,juKind:juKind,relTxt:relTxt,buildTxt:buildTxt,
@@ -1757,8 +1958,8 @@ function run(){
       ((spec==="yinWang"||spec==="biWang")?"同党成势但有克有泄，按病药取用。":
       "透干印比有根或日主得本气根，回正格扶抑；身弱取印比，身强取财官食伤。")),
     topDim:topDim,secDim:secDim,fam:fam,mainType:mainType,subType:subType,
-    comboTxt:COMBO[[mainType,subType].sort().join("")],paceKey:paceKey,
-    dvals:dvals.slice(),dganL:dganL.slice(),hardStages:hardStages.slice(),flipStages:flipStages.slice()
+    comboTxt:COMBO[[mainType,subType].sort().join("")],paceKey:paceKeyOf(_sq.vals),
+    dvals:_sq.vals.slice(),dganL:dganL.slice(),hardStages:hardStages.slice(),flipStages:flipStages.slice()
   };
   LAST_FP=birthFp(y,mo,d,h,mi);
   refreshLockUI();
