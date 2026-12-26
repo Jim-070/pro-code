@@ -277,7 +277,7 @@ h1 .h1-sub{font-size:17px;font-weight:600;letter-spacing:.01em}
 .pradar svg{display:block;width:100%;height:auto}
 .juflag{display:inline-block;font-size:11.5px;padding:3px 10px;border-radius:20px;border:1px solid;margin:4px 0}
 .p-legend{font-size:11px;color:var(--dim);line-height:1.8;margin-top:8px}
-/* 职业路线建议：环境 / 方向 / 打法三行 + 补齐建议 / 节奏提醒两卡 */
+/* 职业路线建议：主气 / 用神 / 身气三行 + 补齐建议 / 节奏提醒两卡 */
 .prtrow{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px dashed rgba(140,110,200,.20)}
 .prtk{flex:0 0 44px;font-size:11.5px;font-weight:800;color:#8B3FD0;letter-spacing:.04em;line-height:1.9}
 .prtv{flex:1;min-width:0;font-size:13px;line-height:1.85;color:var(--text)}
@@ -1131,15 +1131,15 @@ function wipeLegacy(){
   var l=document.getElementById("legacy"); if(!l) return;
   Array.prototype.forEach.call(l.querySelectorAll("[id]"),function(n){ n.innerHTML=""; });
 }
-/* ===== 职业路线建议：主气定环境 · 用神定方向 · 身气定打法 =====
-   与第二款职业方向鉴定共用同一套三脚架判定（主气 / 身气 / 用神），专业版补回命理依据：
-   环境看月令主气，方向看用神为主、喜神为辅，打法看日主根气与印星，补齐看成格缺口，节奏看岁运扫雷。 */
+/* ===== 职业路线建议：主气 · 用神 · 身气 =====
+   与第二款职业方向鉴定共用同一套三脚架判定（主气 / 用神 / 身气），专业版直接用命理口径：
+   主气看月令本气，用神看用神为主、喜神为辅，身气看日主根气与印星，补齐看成格缺口，节奏看岁运扫雷。 */
 function proRoute(C,U,fam){
   var posN=["年","月","日","时"];
   function relOfE(e){ return (e===C.dE)?"比劫":((e===C.producer)?"印":((e===C.child)?"食伤":((e===C.ctrl)?"财":"官杀"))); }
   var h="";
 
-  /* 1 环境：主气 = 月令本气；禄刃月不作主气，改取余下最旺 */
+  /* 1 主气：月令本气；禄刃月不作主气，改取余下最旺 */
   var mz=C.zhis[1], mzName=ZHI[mz], mzE=zhiElem(mz), mE=C.sweepMain||mzE, mCat=relOfE(mE);
   var ENV={
     "食伤":["内容 / 技术型","靠作品、内容、技术或手艺立身，产出被看见就值钱。"],
@@ -1148,31 +1148,31 @@ function proRoute(C,U,fam){
     "印":["知识 / 专业型","拼专业深度和资质，越沉淀越值钱。"],
     "比劫":["团队 / 竞争型","团队作战、同行竞争或合伙，对手和伙伴会推着你走。"]
   };
-  var env=ENV[mCat]||["通用型","各类环境都能适应，按兴趣与技能选即可。"];
+  var env=ENV[mCat]||["通用型","各类门路都能适应，按兴趣与技能选即可。"];
   var envBasis;
   if(mzE===C.dE){
     envBasis="月令"+mzName+"为"+C.monthGod+"（禄刃当令），不作主气，改取全局最旺的 <b>"+mE+"</b>（"+mCat+"）为主气";
   } else {
     envBasis="月令"+mzName+"，本气"+ZHI_MAIN[mz]+mzE+"为"+C.monthGod+"（"+mCat+"），以 <b>"+mE+"</b> 为主气";
   }
-  h+='<div class="prtrow"><span class="prtk">环境</span><div class="prtv">'+envBasis+'；宜 <b>'+env[0]+'</b> 环境——'+env[1]+'</div></div>';
+  h+='<div class="prtrow"><span class="prtk">主气</span><div class="prtv">'+envBasis+'；宜 <b>'+env[0]+'</b>——'+env[1]+'</div></div>';
 
-  /* 2 方向：用神为主、喜神为辅，主推职业按同一取用口径 */
+  /* 2 用神：用神为主、喜神为辅，主推职业按同一取用口径 */
   var eOfDim={}; Object.keys(C.dimOf||{}).forEach(function(e){ eOfDim[C.dimOf[e]]=e; });
   var aux=(U.s&&U.s!==U.d&&JOB[U.s])?JOB[U.s]:null;
   var dirBasis, dirTail;
   if(U.neutral){
     dirBasis="五行近于中和，喜用不偏取；五维里 <b>"+U.d+"</b>（"+DIMGOD[U.d]+"）最强"+(aux?"、<b>"+U.s+"</b>（"+DIMGOD[U.s]+"）次强":"");
-    dirTail=aux?("主推 <b>"+fam.fam+"</b> 与 <b>"+aux.fam+"</b> 两个方向，不分主次，按最顺手的取用。"):("主推 <b>"+fam.fam+"</b> 方向，按最顺手的取用。");
+    dirTail=aux?("主推 <b>"+fam.fam+"</b> 与 <b>"+aux.fam+"</b>，不分主次，按最顺手的取用。"):("主推 <b>"+fam.fam+"</b>，按最顺手的取用。");
   } else {
     var restE=aux?(eOfDim[U.s]||""):"";
-    dirBasis="用神 <b>"+C.yongE+"</b>（"+DIMGOD[U.d]+" · "+U.d+"维）为主"+
+    dirBasis="<b>"+C.yongE+"</b>（"+DIMGOD[U.d]+" · "+U.d+"维）为主"+
       (restE?("、喜神 <b>"+restE+"</b>（"+DIMGOD[U.s]+" · "+U.s+"维）为辅"):"");
-    dirTail=aux?("主推 <b>"+fam.fam+"</b> 方向，<b>"+aux.fam+"</b> 为辅——先把主线做深，副线只加分。"):("主推 <b>"+fam.fam+"</b> 方向——把这一条主线做深。");
+    dirTail=aux?("主推 <b>"+fam.fam+"</b>，<b>"+aux.fam+"</b> 为辅——先把主线做深，副线只加分。"):("主推 <b>"+fam.fam+"</b>——把这一条主线做深。");
   }
-  h+='<div class="prtrow"><span class="prtk">方向</span><div class="prtv">'+dirBasis+'；'+dirTail+'</div></div>';
+  h+='<div class="prtrow"><span class="prtk">用神</span><div class="prtv">'+dirBasis+'；'+dirTail+'</div></div>';
 
-  /* 3 打法：日主本气根位置 → 自立/平台/资历/协作；从格/专旺另作顺势/专精 */
+  /* 3 身气：日主本气根位置 → 自立/平台/资历/协作；从格/专旺另作顺势/专精 */
   var sq=C.shenQi||{}, sp=C.spec;
   function benIn(lo,hi){
     return (sq.ben||[]).filter(function(i){ return i>=lo&&i<hi; })
@@ -1205,33 +1205,33 @@ function proRoute(C,U,fam){
     shenBasis=(sp==="zhuanWang"?"专旺":"从强")+"：旺神成势且无克损，顺其势而用。";
   } else if(sq.pos==="日时"){
     shenKey="自立"; shenTxt="自己扛得住、也做得了主——适合独立负责一块业务，也适合专业深耕、个人品牌或独立执业。";
-    shenBasis="身气在日时：日主"+GAN[C.dGan]+C.dE+"本气根在"+benIn(2,4)+(yinStrong?"；"+yinTxt:"")+"。";
+    shenBasis="日主"+GAN[C.dGan]+C.dE+"本气根在"+benIn(2,4)+(yinStrong?"；"+yinTxt:"")+"。";
   } else if(sq.pos==="年月"){
     shenKey="平台"; shenTxt="有平台托底更能起势——先借组织、流程与成熟体系发力，比单干省力。";
-    shenBasis="身气在年月：日主"+GAN[C.dGan]+C.dE+"本气根在"+benIn(0,2)+(yinStrong?"；"+yinTxt:"")+"。";
+    shenBasis="日主"+GAN[C.dGan]+C.dE+"本气根在"+benIn(0,2)+(yinStrong?"；"+yinTxt:"")+"。";
   } else if(sq.yinOk){
     shenKey="资历"; shenTxt="靠专业底子托住——先攒学历、证书、作品与行业背书，让别人愿意替你抬轿。";
-    shenBasis="身气靠印：日主无本气根，"+(sq.rootW>0?"仅有藏干余气，":"")+yinTxt+"。";
+    shenBasis="日主无本气根，"+(sq.rootW>0?"仅有藏干余气，":"")+yinTxt+"。";
   } else {
     shenKey="协作"; shenTxt="底子还薄，先别孤军奋战——靠团队、流程和合作方把事做成，边做边攒自己的筹码。";
-    shenBasis="身气不足：日主无本气根，"+(sq.rootW>0?"仅有藏干余气，":"")+yinTxt+"。";
+    shenBasis="日主无本气根，"+(sq.rootW>0?"仅有藏干余气，":"")+yinTxt+"。";
   }
-  h+='<div class="prtrow"><span class="prtk">打法</span><div class="prtv"><b>'+shenKey+'型</b>　'+shenBasis+shenTxt+'</div></div>';
+  h+='<div class="prtrow"><span class="prtk">身气</span><div class="prtv"><b>'+shenKey+'型</b>　'+shenBasis+shenTxt+'</div></div>';
 
   /* 4 补齐建议：成格 / 缺用神 / 缺身气 / 从格 / 专旺 / 中和 */
   var envN=env[0], wayN=fam.fam;
   var shenD={"自立":"靠自己就能扛住","平台":"借平台和成熟体系更好发力","资历":"靠专业和资历托底","协作":"先靠团队和合作方托一把"}[shenKey]||"先把底子补厚";
-  var envWork="在"+envN+"环境里做"+wayN+"方向";
+  var envWork="走 <b>"+envN+"</b>、做 <b>"+wayN+"</b>";
   var q1=(C.sweepQue||[]).indexOf("用神")>=0, q2=(C.sweepQue||[]).indexOf("身气")>=0;
   var tipB, tipBB;
   if(U.neutral){ tipBB="五行近于中和，无明显偏科"; tipB="不必硬补短板，顺着当下最顺手的两项走即可。"; }
   else if(softCong){ tipBB="从格，气势从旺神"; tipB="顺着长板走——适合"+envWork+"，硬补短板不如顺着长板加码。"; }
   else if(softWang){ tipBB="专旺／从强，旺神成势"; tipB="精力集中在一处——适合"+envWork+"，守住一条主线走深，别被别的机会拉散。"; }
-  else if(C.chengGe){ tipBB="成格（用神透干、身气得根）"; tipB="方向清楚，底子也够——适合"+envWork+"，"+shenD+"，沿着这条路深耕，别轻易换赛道。"; }
-  else if(q1&&q2){ tipBB="用神不透干、身气无根（两样都缺）"; tipB="路还没走实，底子也偏薄——适合的方向是"+envN+"环境里的"+wayN+"方向，先把技能方法补起来，同时借平台与团队托一把。"; }
+  else if(C.chengGe){ tipBB="成格（用神透干、身气得根）"; tipB="用神清楚，身气也够——适合"+envWork+"，"+shenD+"，沿着这条路深耕，别轻易换赛道。"; }
+  else if(q1&&q2){ tipBB="用神不透干、身气无根（两样都缺）"; tipB="路还没走实，底子也偏薄——先"+envWork+"，把技能方法补起来，同时借平台与团队托一把。"; }
   else if(q1){ tipBB="用神不透干"; tipB="路选对了，手上还缺一门硬本事——适合"+envWork+"，但还缺能拿得出手的技能或作品，先补这一块。"; }
-  else if(q2){ tipBB="身气无根（用神已透干）"; tipB="方向和本事都清楚，但一个人扛起来吃力——适合"+envWork+"，打法先借平台、攒资历或找个搭子，别急着单干。"; }
-  else { tipBB="用神未定"; tipB="还在打底——先顺着"+envN+"环境里的"+wayN+"方向做起来，把本事和底子补厚。"; }
+  else if(q2){ tipBB="身气无根（用神已透干）"; tipB="用神有了，底子还薄，一个人扛起来吃力——适合"+envWork+"，先借平台、攒资历或找个搭子，别急着单干。"; }
+  else { tipBB="用神未定"; tipB="还在打底——先"+envWork+"，把本事和底子补厚。"; }
   h+='<div class="prttip"><b>补齐建议</b><span class="prtwhy">'+tipBB+'</span>'+tipB+'</div>';
 
   /* 5 节奏提醒：破格运 / 逆风期 / 衰者冲旺 / 换主气，与岁运扫雷、大运标签同源 */
@@ -1262,7 +1262,7 @@ function proRoute(C,U,fam){
     tipP="会有硬碰硬的阶段——遇到比自己更强的平台或对手，别硬拼，换个赛道或退一步。";
   } else if(huan.length){
     tipPB="换主气在"+fmt(huan)+"（大运天干透出主气）";
-    tipP="会有想换方向的阶段——顺着变化转，比硬守省力。";
+    tipP="会有换主气的阶段——顺着变化转，比硬守省力。";
   } else {
     tipPB="各步大运与喜用无明显逆冲";
     tipP="起伏不大——按自己的节奏长期做，不必赌风口。";
@@ -1383,6 +1383,12 @@ function renderPro(){
      '<div class="pwhy">'+C.xiWhy+'</div>'+
      '</div>';
 
+  /* 5b 职业路线建议：主气 · 用神 · 身气（与第二款同判定，补命理依据；位于喜用与忌神之后、宜入行业之前） */
+  var U=useFamOf(C), fam=U.fam||C.fam;
+  H+='<div class="p-sec"><h3>职业路线建议 · ROUTE</h3>'+
+     '<div class="psub" style="margin:2px 0 8px">主气 · 用神 · 身气</div>'+
+     proRoute(C,U,fam)+'</div>';
+
   /* 6 宜入行业（贯通：每条结论带命理依据） */
   var fit="", avoid="";
   C.xiSet.forEach(function(e){ var c=WX[e];
@@ -1401,7 +1407,7 @@ function renderPro(){
      '</div>';
 
   /* 7 主推职业：用神为主、喜神为辅，只给结论不铺陈依据（名称与职业方向鉴定对齐） */
-  var U=useFamOf(C), fam=U.fam||C.fam, jh="";
+  var jh="";
   fam.jobs.forEach(function(j){ jh+='<div class="pline" style="font-size:12.5px"><b>'+j[0]+'</b>　'+j[1]+'。</div>'; });
   var eOfDim={}; Object.keys(C.dimOf||{}).forEach(function(e){ eOfDim[C.dimOf[e]]=e; });
   var yongG=DIMGOD[U.d]||U.d, restG=(U.s!==U.d?(DIMGOD[U.s]||U.s):"");
@@ -1417,11 +1423,6 @@ function renderPro(){
   useLine+='。';
   H+='<div class="p-sec"><h3>主推职业 · 取喜用</h3>'+
      '<div class="pline">'+useLine+'</div>'+jh+'</div>';
-
-  /* 7b 职业路线建议：主气定环境 · 用神定方向 · 身气定打法（与第二款同判定，补命理依据） */
-  H+='<div class="p-sec"><h3>职业路线建议 · ROUTE</h3>'+
-     '<div class="psub" style="margin:2px 0 8px">主气定环境 · 用神定方向 · 身气定打法</div>'+
-     proRoute(C,U,fam)+'</div>';
 
   /* 8 干支关系 */
   H+='<div class="p-sec"><h3>干支关系 · RELATIONS</h3><div class="pline">'+C.relTxt+'</div>'+
@@ -1627,7 +1628,7 @@ function renderUnlockPanel(){
   
   
   var l=document.getElementById("uList");
-  if(l) l.innerHTML="<span>专业版包含</span>四柱分色命盘（含藏干）· 格局与日主旺衰 · 五行力量 · 十神分布 · 喜用与忌神 · 宜忌行业（带依据）· 主推职业 · 职业路线建议 · 干支关系 · 大运区间 · 命局结构卡";
+  if(l) l.innerHTML="<span>专业版包含</span>四柱分色命盘（含藏干）· 格局与日主旺衰 · 五行力量 · 十神分布 · 喜用与忌神 · 职业路线建议 · 宜忌行业（带依据）· 主推职业 · 干支关系 · 大运区间 · 命局结构卡";
   var inp=document.getElementById("codeInput");
   if(inp) inp.placeholder="粘贴专业版卡密  "+CONFIG.prefix+"XXXXXX-X";
 }
