@@ -277,6 +277,14 @@ h1 .h1-sub{font-size:17px;font-weight:600;letter-spacing:.01em}
 .pradar svg{display:block;width:100%;height:auto}
 .juflag{display:inline-block;font-size:11.5px;padding:3px 10px;border-radius:20px;border:1px solid;margin:4px 0}
 .p-legend{font-size:11px;color:var(--dim);line-height:1.8;margin-top:8px}
+/* 职业路线建议：环境 / 方向 / 打法三行 + 补齐建议 / 节奏提醒两卡 */
+.prtrow{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px dashed rgba(140,110,200,.20)}
+.prtk{flex:0 0 44px;font-size:11.5px;font-weight:800;color:#8B3FD0;letter-spacing:.04em;line-height:1.9}
+.prtv{flex:1;min-width:0;font-size:13px;line-height:1.85;color:var(--text)}
+.prtv b{color:#8B3FD0}
+.prttip{margin-top:9px;padding:9px 12px 10px;border-radius:12px;background:rgba(155,123,240,.09);border:1px solid rgba(155,123,240,.26);font-size:13px;line-height:1.85;color:var(--text)}
+.prttip b{color:#8B3FD0;margin-right:6px;font-weight:800}
+.prttip .prtwhy{display:block;font-size:11.5px;color:var(--sub);line-height:1.7;margin:2px 0 3px}
 
 </style>
 </head>
@@ -455,7 +463,7 @@ var IND={
  "金":["金融","法律","会计审计","机械制造","汽车","电子硬件","军警安保","珠宝五金"],
  "水":["贸易","物流","旅游酒店","水产酒水","流通渠道","公关传播","平台经济","互联网服务"]
 };
-/* 五维 → 职能族与岗位 */
+/* 五维 → 主推职业与岗位 */
 var JOB={
  "创意":{fam:"内容与产品",lead:"内容、产品、设计类岗位的日常就是出想法、把东西做出来",
   jobs:[["文案策划","把想说的写成别人愿意看的，天天在用创意"],["编导","从选题到成片全程把关，点子要能落成内容"],["设计师","想法直接变成看得见的作品，长板即产出"],["产品经理","决定做什么、怎么做，把创意变成完整方案"],["研发工程师","把点子做成能用的东西，动手与创意并重"]]},
@@ -686,7 +694,7 @@ function makePoster(){
 
   y+=14;
   var U=useFamOf(C), UF=U.fam||C.fam;
-  x.fillStyle="#8A7FB0"; x.font="500 23px "+F; x.fillText("主推职能族 · 用神 "+(C.yongE||"—")+"（"+DIMGOD[U.d]+"）", P, y); y+=34;
+  x.fillStyle="#8A7FB0"; x.font="500 23px "+F; x.fillText("主推职业 · 用神 "+(C.yongE||"—")+"（"+DIMGOD[U.d]+"）", P, y); y+=34;
   x.fillStyle="#4A4070"; x.font="600 23px "+F; x.fillText(UF.fam+"　"+UF.jobs.slice(0,3).map(function(j){return j[0];}).join(" · "), P, y); y+=44;
 
   /* 大运起伏线：去掉条状图，改为曲线 + 人生阶段（与原版剧本曲线同一组 dvals） */
@@ -899,7 +907,7 @@ function zhiHuaOf(A){
 /* ===== 三脚架扫雷与日主根气（界荐 三脚架模型_岁运判断 / 事业判断框架 §3.1 §3.2，2026-12-26 接入）
    结构视角：主气（月令·方向）· 身气（日主旺衰与根气·本钱）· 用神（驾驭主气·手段）。
    逐运三问：伤身气？伤用神？伤主气？任一角被拆＝坏运；不成格则看该运有没有补上缺角。
-   只在大运曲线底分上叠加结构修正，不改 xiSet / jiSet、取用五层、主推职能族与四态制化。
+   只在大运曲线底分上叠加结构修正，不改 xiSet / jiSet、取用五层、主推职业与四态制化。
    护栏：① 主气落忌神侧不作伤主气论（与喜忌冲突以喜忌为准）；
          ② 从格 / 专旺 / 从强顺势不扫；③ 中和盘无喜用不扫；
          ④ 衰者冲旺只免「冲」之破坏，不改底分；⑤ 合＞冲＞刑穿（贪合忘冲）。 */
@@ -1085,8 +1093,8 @@ function paceKeyOf(vals){
   var mn=Math.min.apply(null,vals), mx=Math.max.apply(null,vals), sp=mx-mn;
   return (sp>=1.75)?"bf":((sp<1.35)?"js":((v1-v2>0.25)?"qd":((v2-v1>0.25)?"hq":"js")));
 }
-/* 主推职能族：用神为主、喜神为辅。用神固定取 xiSet[0]（源引擎 yongDim 口径），
-   不再按最旺十神或五维分数排主次；忌神十神对应职能族一律不取。
+/* 主推职业：用神为主、喜神为辅。用神固定取 xiSet[0]（源引擎 yongDim 口径），
+   不再按最旺十神或五维分数排主次；忌神十神对应职业方向一律不取。
    辅位优先采纳五层取用/多法同指的裁定，无裁定时回退五维分数。 */
 function useFamOf(C){
   var seen={}, arr=[];
@@ -1122,6 +1130,145 @@ function zhiSpan(z){
 function wipeLegacy(){
   var l=document.getElementById("legacy"); if(!l) return;
   Array.prototype.forEach.call(l.querySelectorAll("[id]"),function(n){ n.innerHTML=""; });
+}
+/* ===== 职业路线建议：主气定环境 · 用神定方向 · 身气定打法 =====
+   与第二款职业方向鉴定共用同一套三脚架判定（主气 / 身气 / 用神），专业版补回命理依据：
+   环境看月令主气，方向看用神为主、喜神为辅，打法看日主根气与印星，补齐看成格缺口，节奏看岁运扫雷。 */
+function proRoute(C,U,fam){
+  var posN=["年","月","日","时"];
+  function relOfE(e){ return (e===C.dE)?"比劫":((e===C.producer)?"印":((e===C.child)?"食伤":((e===C.ctrl)?"财":"官杀"))); }
+  var h="";
+
+  /* 1 环境：主气 = 月令本气；禄刃月不作主气，改取余下最旺 */
+  var mz=C.zhis[1], mzName=ZHI[mz], mzE=zhiElem(mz), mE=C.sweepMain||mzE, mCat=relOfE(mE);
+  var ENV={
+    "食伤":["内容 / 技术型","靠作品、内容、技术或手艺立身，产出被看见就值钱。"],
+    "财":["市场 / 交易型","离钱和结果近，直接对业绩负责。"],
+    "官杀":["组织 / 管理型","层级清楚、职责明确，靠扛事和立规矩往上走。"],
+    "印":["知识 / 专业型","拼专业深度和资质，越沉淀越值钱。"],
+    "比劫":["团队 / 竞争型","团队作战、同行竞争或合伙，对手和伙伴会推着你走。"]
+  };
+  var env=ENV[mCat]||["通用型","各类环境都能适应，按兴趣与技能选即可。"];
+  var envBasis;
+  if(mzE===C.dE){
+    envBasis="月令"+mzName+"为"+C.monthGod+"（禄刃当令），不作主气，改取全局最旺的 <b>"+mE+"</b>（"+mCat+"）为主气";
+  } else {
+    envBasis="月令"+mzName+"，本气"+ZHI_MAIN[mz]+mzE+"为"+C.monthGod+"（"+mCat+"），以 <b>"+mE+"</b> 为主气";
+  }
+  h+='<div class="prtrow"><span class="prtk">环境</span><div class="prtv">'+envBasis+'；宜 <b>'+env[0]+'</b> 环境——'+env[1]+'</div></div>';
+
+  /* 2 方向：用神为主、喜神为辅，主推职业按同一取用口径 */
+  var eOfDim={}; Object.keys(C.dimOf||{}).forEach(function(e){ eOfDim[C.dimOf[e]]=e; });
+  var aux=(U.s&&U.s!==U.d&&JOB[U.s])?JOB[U.s]:null;
+  var dirBasis, dirTail;
+  if(U.neutral){
+    dirBasis="五行近于中和，喜用不偏取；五维里 <b>"+U.d+"</b>（"+DIMGOD[U.d]+"）最强"+(aux?"、<b>"+U.s+"</b>（"+DIMGOD[U.s]+"）次强":"");
+    dirTail=aux?("主推 <b>"+fam.fam+"</b> 与 <b>"+aux.fam+"</b> 两个方向，不分主次，按最顺手的取用。"):("主推 <b>"+fam.fam+"</b> 方向，按最顺手的取用。");
+  } else {
+    var restE=aux?(eOfDim[U.s]||""):"";
+    dirBasis="用神 <b>"+C.yongE+"</b>（"+DIMGOD[U.d]+" · "+U.d+"维）为主"+
+      (restE?("、喜神 <b>"+restE+"</b>（"+DIMGOD[U.s]+" · "+U.s+"维）为辅"):"");
+    dirTail=aux?("主推 <b>"+fam.fam+"</b> 方向，<b>"+aux.fam+"</b> 为辅——先把主线做深，副线只加分。"):("主推 <b>"+fam.fam+"</b> 方向——把这一条主线做深。");
+  }
+  h+='<div class="prtrow"><span class="prtk">方向</span><div class="prtv">'+dirBasis+'；'+dirTail+'</div></div>';
+
+  /* 3 打法：日主本气根位置 → 自立/平台/资历/协作；从格/专旺另作顺势/专精 */
+  var sq=C.shenQi||{}, sp=C.spec;
+  function benIn(lo,hi){
+    return (sq.ben||[]).filter(function(i){ return i>=lo&&i<hi; })
+      .map(function(i){ return posN[i]+"支"+ZHI[C.zhis[i]]; }).join("、");
+  }
+  var yinBy={}, yinOrder=[], allYinRoots=[];
+  C.gans.forEach(function(g,i){
+    if(GAN_ELEM[g]!==C.producer) return;
+    var k=GAN[g]+C.producer;
+    if(!yinBy[k]){ yinBy[k]=[]; yinOrder.push(k); }
+    yinBy[k].push(posN[i]+"干");
+  });
+  C.zhis.forEach(function(z,i){
+    var w=0; HIDDEN[z].forEach(function(hd){ if(GAN_ELEM[hd[0]]===C.producer) w+=hd[1]; });
+    if(w>0) allYinRoots.push([w,posN[i]+"支"+ZHI[z]]);
+  });
+  /* 通根只列中气以上（权重 ≥0.3），避免把藏干余气也写成根；印透干时若无中气以上根，退回全部有根处 */
+  var strongRoots=allYinRoots.filter(function(r){ return r[0]>=0.3; });
+  var yinRoots=(strongRoots.length?strongRoots:allYinRoots).map(function(r){ return r[1]; });
+  var yinStemTxt=yinOrder.map(function(k){ return k+"透"+yinBy[k].join("、"); }).join("，");
+  var yinTxt=yinOrder.length?("印星"+yinStemTxt+(yinRoots.length?"、通根"+yinRoots.join("、"):"、无根")):"印星不透干";
+  var yinStrong=!!(sq.yinTou&&sq.yinRoot>0);
+  var shenKey, shenTxt, shenBasis;
+  var softCong=(sp==="cong"||sp==="jiaCong"), softWang=(sp==="zhuanWang"||sp==="congQiang");
+  if(softCong){
+    shenKey="顺势"; shenTxt="不必硬扛——跟着更强的平台、团队或伙伴走，比自己单打独斗省力。";
+    shenBasis=(sp==="cong"?"从格":"假从格")+"：日主无实质根气，气势从旺神，顺势不逆制。";
+  } else if(softWang){
+    shenKey="专精"; shenTxt="认准一条线走深，别被别的机会拉散。";
+    shenBasis=(sp==="zhuanWang"?"专旺":"从强")+"：旺神成势且无克损，顺其势而用。";
+  } else if(sq.pos==="日时"){
+    shenKey="自立"; shenTxt="自己扛得住、也做得了主——适合独立负责一块业务，也适合专业深耕、个人品牌或独立执业。";
+    shenBasis="身气在日时：日主"+GAN[C.dGan]+C.dE+"本气根在"+benIn(2,4)+(yinStrong?"；"+yinTxt:"")+"。";
+  } else if(sq.pos==="年月"){
+    shenKey="平台"; shenTxt="有平台托底更能起势——先借组织、流程与成熟体系发力，比单干省力。";
+    shenBasis="身气在年月：日主"+GAN[C.dGan]+C.dE+"本气根在"+benIn(0,2)+(yinStrong?"；"+yinTxt:"")+"。";
+  } else if(sq.yinOk){
+    shenKey="资历"; shenTxt="靠专业底子托住——先攒学历、证书、作品与行业背书，让别人愿意替你抬轿。";
+    shenBasis="身气靠印：日主无本气根，"+(sq.rootW>0?"仅有藏干余气，":"")+yinTxt+"。";
+  } else {
+    shenKey="协作"; shenTxt="底子还薄，先别孤军奋战——靠团队、流程和合作方把事做成，边做边攒自己的筹码。";
+    shenBasis="身气不足：日主无本气根，"+(sq.rootW>0?"仅有藏干余气，":"")+yinTxt+"。";
+  }
+  h+='<div class="prtrow"><span class="prtk">打法</span><div class="prtv"><b>'+shenKey+'型</b>　'+shenBasis+shenTxt+'</div></div>';
+
+  /* 4 补齐建议：成格 / 缺用神 / 缺身气 / 从格 / 专旺 / 中和 */
+  var envN=env[0], wayN=fam.fam;
+  var shenD={"自立":"靠自己就能扛住","平台":"借平台和成熟体系更好发力","资历":"靠专业和资历托底","协作":"先靠团队和合作方托一把"}[shenKey]||"先把底子补厚";
+  var envWork="在"+envN+"环境里做"+wayN+"方向";
+  var q1=(C.sweepQue||[]).indexOf("用神")>=0, q2=(C.sweepQue||[]).indexOf("身气")>=0;
+  var tipB, tipBB;
+  if(U.neutral){ tipBB="五行近于中和，无明显偏科"; tipB="不必硬补短板，顺着当下最顺手的两项走即可。"; }
+  else if(softCong){ tipBB="从格，气势从旺神"; tipB="顺着长板走——适合"+envWork+"，硬补短板不如顺着长板加码。"; }
+  else if(softWang){ tipBB="专旺／从强，旺神成势"; tipB="精力集中在一处——适合"+envWork+"，守住一条主线走深，别被别的机会拉散。"; }
+  else if(C.chengGe){ tipBB="成格（用神透干、身气得根）"; tipB="方向清楚，底子也够——适合"+envWork+"，"+shenD+"，沿着这条路深耕，别轻易换赛道。"; }
+  else if(q1&&q2){ tipBB="用神不透干、身气无根（两样都缺）"; tipB="路还没走实，底子也偏薄——适合的方向是"+envN+"环境里的"+wayN+"方向，先把技能方法补起来，同时借平台与团队托一把。"; }
+  else if(q1){ tipBB="用神不透干"; tipB="路选对了，手上还缺一门硬本事——适合"+envWork+"，但还缺能拿得出手的技能或作品，先补这一块。"; }
+  else if(q2){ tipBB="身气无根（用神已透干）"; tipB="方向和本事都清楚，但一个人扛起来吃力——适合"+envWork+"，打法先借平台、攒资历或找个搭子，别急着单干。"; }
+  else { tipBB="用神未定"; tipB="还在打底——先顺着"+envN+"环境里的"+wayN+"方向做起来，把本事和底子补厚。"; }
+  h+='<div class="prttip"><b>补齐建议</b><span class="prtwhy">'+tipBB+'</span>'+tipB+'</div>';
+
+  /* 5 节奏提醒：破格运 / 逆风期 / 衰者冲旺 / 换主气，与岁运扫雷、大运标签同源 */
+  var po=(C.poStages||[]), hard=(C.hardStages||[]), flip=(C.flipStages||[]), huan=(C.huanStages||[]);
+  var fank=[]; (C.sweep||[]).forEach(function(s){ if(s.fan) fank.push(s.k); });
+  function fmt(a){ return a.map(function(k){ return "第"+(k+1)+"步"+(C.dganL[k]||""); }).join("、"); }
+  var tipP, tipPB;
+  if(U.neutral){ tipPB="五行近于中和，不作扶抑"; tipP="起伏不大——按自己的节奏长期做，不必赌一时的风口。"; }
+  else if(softCong){
+    if(flip.length){ tipPB="破格运在"+fmt(flip)+"（岁运扶起印比，从势被破）"; tipP="会有破格的阶段——别硬扛、别加码，守住顺势的位置等转机。"; }
+    else { tipPB="从格顺势，岁运未见扶起印比的破格运"; tipP="起伏不大——顺着大势走，按自己的节奏长期做。"; }
+  } else if(softWang){
+    if(hard.length){ tipPB="逆风期在"+fmt(hard)+"（大运见财官，逆旺神之势）"; tipP="会有逆风的阶段——宜守成蓄势，别逆势硬碰。"; }
+    else { tipPB="专旺／从强成势，岁运未见逆势"; tipP="起伏不大——顺着旺势走，按自己的节奏长期做。"; }
+  } else if(po.length||hard.length){
+    if(po.length&&hard.length){
+      var both=[]; po.concat(hard).forEach(function(k){ if(both.indexOf(k)<0) both.push(k); });
+      both.sort(function(a,b){ return a-b; });
+      tipPB="破格／逆风在"+fmt(both)+"（用神受制，或大运再见印比、助起病神）";
+    } else if(po.length){
+      tipPB="破格运在"+fmt(po)+"（用神受制或根气被拔）";
+    } else {
+      tipPB="逆风期在"+fmt(hard)+"（大运再见印比，助起病神）";
+    }
+    tipP="会有吃力期——别裸辞、别单干、别加杠杆，守住现有位置等转机。";
+  } else if(fank.length){
+    tipPB="衰者冲旺在"+fmt(fank)+"（来冲旺神，反伤自身）";
+    tipP="会有硬碰硬的阶段——遇到比自己更强的平台或对手，别硬拼，换个赛道或退一步。";
+  } else if(huan.length){
+    tipPB="换主气在"+fmt(huan)+"（大运天干透出主气）";
+    tipP="会有想换方向的阶段——顺着变化转，比硬守省力。";
+  } else {
+    tipPB="各步大运与喜用无明显逆冲";
+    tipP="起伏不大——按自己的节奏长期做，不必赌风口。";
+  }
+  h+='<div class="prttip"><b>节奏提醒</b><span class="prtwhy">'+tipPB+'</span>'+tipP+'</div>';
+  return h;
 }
 function renderPro(){
   var C=LAST.proCtx; if(!C) return;
@@ -1253,7 +1400,7 @@ function renderPro(){
   H+='<div class="p-sec"><h3>慎入行业 · 避忌神</h3>'+avoid+
      '</div>';
 
-  /* 7 主推职能族：用神为主、喜神为辅，只给结论不铺陈依据 */
+  /* 7 主推职业：用神为主、喜神为辅，只给结论不铺陈依据（名称与职业方向鉴定对齐） */
   var U=useFamOf(C), fam=U.fam||C.fam, jh="";
   fam.jobs.forEach(function(j){ jh+='<div class="pline" style="font-size:12.5px"><b>'+j[0]+'</b>　'+j[1]+'。</div>'; });
   var eOfDim={}; Object.keys(C.dimOf||{}).forEach(function(e){ eOfDim[C.dimOf[e]]=e; });
@@ -1263,13 +1410,18 @@ function renderPro(){
     jian='，以喜神'+zhh.way+' <b>'+zhh.bing+'</b>';
   }
   var useLine=U.neutral
-    ? '五行近于中和，不作硬性扶抑，按十神倾向随势取用；主推 <b>'+fam.fam+'</b> 职能族'
+    ? '五行近于中和，不作硬性扶抑，按十神倾向随势取用；主推 <b>'+fam.fam+'</b> 方向'
     : '用神 <b>'+(C.yongE||"—")+'</b>（'+yongG+'）为主'+
       (restG?'、喜神 <b>'+(eOfDim[U.s]||"—")+'</b>（'+restG+'）为辅':'')+
-      jian+'，主推 <b>'+fam.fam+'</b> 职能族';
+      jian+'，主推 <b>'+fam.fam+'</b> 方向';
   useLine+='。';
-  H+='<div class="p-sec"><h3>主推职能族 · 取喜用</h3>'+
+  H+='<div class="p-sec"><h3>主推职业 · 取喜用</h3>'+
      '<div class="pline">'+useLine+'</div>'+jh+'</div>';
+
+  /* 7b 职业路线建议：主气定环境 · 用神定方向 · 身气定打法（与第二款同判定，补命理依据） */
+  H+='<div class="p-sec"><h3>职业路线建议 · ROUTE</h3>'+
+     '<div class="psub" style="margin:2px 0 8px">主气定环境 · 用神定方向 · 身气定打法</div>'+
+     proRoute(C,U,fam)+'</div>';
 
   /* 8 干支关系 */
   H+='<div class="p-sec"><h3>干支关系 · RELATIONS</h3><div class="pline">'+C.relTxt+'</div>'+
@@ -1475,7 +1627,7 @@ function renderUnlockPanel(){
   
   
   var l=document.getElementById("uList");
-  if(l) l.innerHTML="<span>专业版包含</span>四柱分色命盘（含藏干）· 格局与日主旺衰 · 五行力量 · 十神分布 · 喜用与忌神 · 宜忌行业（带依据）· 主推职能族 · 干支关系 · 大运区间 · 命局结构卡";
+  if(l) l.innerHTML="<span>专业版包含</span>四柱分色命盘（含藏干）· 格局与日主旺衰 · 五行力量 · 十神分布 · 喜用与忌神 · 宜忌行业（带依据）· 主推职业 · 职业路线建议 · 干支关系 · 大运区间 · 命局结构卡";
   var inp=document.getElementById("codeInput");
   if(inp) inp.placeholder="粘贴专业版卡密  "+CONFIG.prefix+"XXXXXX-X";
 }
@@ -1913,7 +2065,7 @@ function run(){
   var dSort=dk.slice().sort(function(a,c){return dim[c]-dim[a];});
   var topDim=dSort[0], secDim=dSort[1];
   var fam=JOB[topDim];
-  var jobHtml='<p style="font-size:13.5px;line-height:1.7;margin-bottom:8px">五维里 <b class="hl">'+topDim+'</b>（'+dim[topDim]+' 分）与 <b>'+secDim+'</b>（'+dim[secDim]+' 分）最强，主推 <b class="hl">'+fam.fam+'</b> 职能族——'+fam.lead+'：</p>';
+  var jobHtml='<p style="font-size:13.5px;line-height:1.7;margin-bottom:8px">五维里 <b class="hl">'+topDim+'</b>（'+dim[topDim]+' 分）与 <b>'+secDim+'</b>（'+dim[secDim]+' 分）最强，主推 <b class="hl">'+fam.fam+'</b> 方向——'+fam.lead+'：</p>';
   jobHtml+=fam.jobs.map(function(j){
     return '<div class="kv"><b>'+j[0]+'</b>'+j[1]+"。</div>";
   }).join("");
@@ -1974,7 +2126,7 @@ function playLoad(){
   show("s-load");
   var titles=["正在排布四柱干支…","推算节气与藏干…","判定格局与旺衰…","折算十神与喜用…","匹配行业与大运…"];
   var logs=["&gt; 读取出生数据 … <span>OK</span>","&gt; 排布四柱与藏干 … <span>OK</span>","&gt; 判定格局与旺衰 … <span>OK</span>",
-            "&gt; 折算十神与喜用 … <span>OK</span>","&gt; 匹配行业与职能族 … <span>OK</span>","&gt; 生成命局结构卡 … <span>OK</span>"];
+            "&gt; 折算十神与喜用 … <span>OK</span>","&gt; 匹配行业与职业方向 … <span>OK</span>","&gt; 生成命局结构卡 … <span>OK</span>"];
   var pbar=document.getElementById("pbar"),logsEl=document.getElementById("logs"),titleEl=document.getElementById("loadTitle");
   logsEl.innerHTML="";pbar.style.width="0%";var i=0;
   var t=setInterval(function(){
