@@ -296,7 +296,7 @@ h1 .h1-sub{font-size:17px;font-weight:600;letter-spacing:.01em}
     <div class="pad">
       <div class="boot mono">&gt; CHART INIT ...</div>
       <h1>地球online 底层代码（专业版）<br><span class="h1-sub">—— 命盘解读与职业取向</span></h1>
-      <div class="ver mono">EARTH ONLINE · PRO · v3.0</div>
+      <div class="ver mono">EARTH ONLINE · PRO · v3.1</div>
       <p class="desc">以四柱干支为底，读出格局、旺衰、十神与喜用，<br>再落到宜入行业、主推职能与大运区间。</p>
       <div class="field"><label>出生日期 · BIRTH DATE</label>
         <div class="row"><select id="yy"></select><select id="mm"></select><select id="dd"></select></div></div>
@@ -929,7 +929,136 @@ function juOfZ(z,zhis){
 }
 /* 一步大运对某五行 e 的作用：作用后 e 还透不透、还有多少根、被哪些形式碰过。
    opt.zhiOnly 只论地支；opt.benOnly 只论本气根。 */
+/* ===== 局部算法内嵌（v3.1）：天干合化成立 + 三会三合中神受冲气势 ===== */
+var PRO_GAN_HE=[[0,5],[1,6],[2,7],[3,8],[4,9]], PRO_HE_HUA=["土","金","水","木","火"];
+function proElemAfter(e,n){ return ELEM[(ei(e)+n)%5]; }
+function proPair(a,b,arr){ return arr.some(function(p){ return (p[0]===a&&p[1]===b)||(p[0]===b&&p[1]===a); }); }
+function proHeHuaElem(a,b){
+  for(var i=0;i<PRO_GAN_HE.length;i++){ var pr=PRO_GAN_HE[i];
+    if((a===pr[0]&&b===pr[1])||(a===pr[1]&&b===pr[0])) return PRO_HE_HUA[i]; }
+  return "";
+}
+function proBeHuaStem(dG,other,hue){
+  var dE=GAN_ELEM[dG],oE=GAN_ELEM[other],yin=proElemAfter(hue,4),ke=proElemAfter(hue,3);
+  if(dE===hue) return other;
+  if(oE===hue) return dG;
+  if(dE===yin) return other;
+  if(oE===yin) return dG;
+  if(dE===ke) return dG;
+  if(oE===ke) return other;
+  return dG;
+}
+/* 天干五合化气是否成立：紧贴（岁运来合日主）/ 化神得月令或岁运支强根 / 地支强根 /
+   无妒合争合 / 被化之干无根且化神强根支不被岁运支六冲；全满足才按化神 */
+function proHeHuaOK(C,dyG,dyZ,dG,other){
+  var hue=proHeHuaElem(dG,other); if(!hue) return false;
+  function feeds(z){ var e=eleOfZhi(z);
+    if(e===hue) return true;
+    return proElemAfter(e,1)===hue&&HIDDEN[z].some(function(h){ return GAN_ELEM[h[0]]===hue; });
+  }
+  var mz=C.zhis[1],zs=C.zhis.slice();
+  if(dyZ!=null)zs.push(dyZ);
+  var ling=feeds(mz)||(dyZ!=null&&feeds(dyZ));
+  if(!ling) return false;
+  var roots=zs.filter(feeds);
+  if(!roots.length) return false;
+  var arr=[C.gans[0],C.gans[1],C.gans[3]];
+  if(dyG!=null)arr.push(dyG);
+  var bad=arr.some(function(g){ return g!=null&&GAN_ELEM[g]===GAN_ELEM[dG]; });
+  if(bad) return false;
+  var nOther=arr.filter(function(g){ return g!=null&&GAN_ELEM[g]===GAN_ELEM[other]; }).length;
+  if(nOther!==1) return false;
+  var be=proBeHuaStem(dG,other,hue),beE=GAN_ELEM[be];
+  for(var i=0;i<zs.length;i++){ var hd=HIDDEN[zs[i]];
+    for(var j=0;j<hd.length;j++) if(GAN_ELEM[hd[j][0]]===beE) return false; }
+  for(var k=0;k<roots.length;k++){ var r=roots[k];
+    if(dyZ!=null&&dyZ!==r&&proPair(dyZ,r,LIUCHONG)) return false; }
+  return true;
+}
+/* 中神受冲的古籍双方气势对比：得令 / 得地党众 / 位置 / 制冲通关合解
+   lvl 0 冲而不破 / 1 动摇减力 / 2 破局（三会线 2.5、三合线 1.5） */
+function proJuChongState(C,tri,zs){
+  var mid=tri[1],midEl=eleOfZhi(mid),mz=C.zhis[1],mE=C.mE;
+  var kind=SANHUI.some(function(j){ return j[0]===tri[0]&&j[1]===tri[1]&&j[2]===tri[2]; })?"三会":"三合";
+  var atks=[],seen={};
+  C.zhis.forEach(function(z,i){ if(seen[z]||tri.indexOf(z)>=0)return;
+    if(proPair(z,mid,LIUCHONG)){ seen[z]=1; atks.push({z:z,L:0,pos:i}); } });
+  (zs||[]).forEach(function(z){ if(z==null||seen[z]||tri.indexOf(z)>=0)return;
+    if(proPair(z,mid,LIUCHONG)){ seen[z]=1; atks.push({z:z,L:2,pos:-1}); } });
+  var base={lvl:0,k:1,atk:0,def:0,mid:mid,kind:kind,by:-1,L:-1,rescue:false,tie:false,rel:0};
+  if(!atks.length) return base;
+  function hiddenHas(z,e,min){ return HIDDEN[z].some(function(h){ return GAN_ELEM[h[0]]===e&&h[1]>=(min||0.3); }); }
+  function ganHas(e){ return C.gans.some(function(g){ return GAN_ELEM[g]===e; }); }
+  var natalTri=tri.filter(function(t){ return C.zhis.indexOf(t)>=0; }),nZ=3-natalTri.length;
+  if(nZ>0&&C.zhis.indexOf(mid)>=0) atks=atks.filter(function(a){ return a.L>0; });
+  if(!atks.length) return base;
+  var D=0;
+  if(midEl===mE) D+=3; else if(proElemAfter(mE,1)===midEl) D+=1.5; else if(hiddenHas(mz,midEl)) D+=1;
+  if(C.zhis.indexOf(mid)>=0) D+=1; else D-=0.5;
+  var extraMid=Math.max(0,C.zhis.filter(function(z){ return z===mid; }).length-1);
+  if(extraMid) D+=Math.min(1,extraMid*0.5);
+  D+=Math.min(2,C.zhis.filter(function(z){ return tri.indexOf(z)<0&&eleOfZhi(z)===midEl; }).length*1);
+  if(C.zhis.some(function(z){ return tri.indexOf(z)<0&&hiddenHas(z,midEl); })) D+=0.5;
+  if(ganHas(midEl)) D+=1;
+  if(nZ===0){
+    var ps=tri.map(function(t){ return C.zhis.indexOf(t); }).sort(function(a,b){ return a-b; });
+    D+=(ps[2]-ps[0]===2)?3:1.5;
+  } else if(nZ===1){
+    if(natalTri.length===2&&Math.abs(C.zhis.indexOf(natalTri[0])-C.zhis.indexOf(natalTri[1]))===1) D+=1;
+  } else D-=1;
+  var T2=(kind==="三会")?2.5:1.5, T1=(kind==="三会")?0.5:0.0;
+  var best=null;
+  atks.forEach(function(a){
+    var x=a.z,xEl=eleOfZhi(x),A=0,tie=false;
+    if(xEl===mE) A+=3; else if(proElemAfter(mE,1)===xEl) A+=1.5; else if(hiddenHas(mz,xEl)) A+=1;
+    if(a.L===0) A+=2;
+    var benN=0,hidN=0;
+    C.zhis.forEach(function(z,i){ if(tri.indexOf(z)>=0)return; if(a.L===0&&i===a.pos)return;
+      if(eleOfZhi(z)===xEl) benN++; else if(hiddenHas(z,xEl)) hidN++; });
+    if(benN) A+=Math.min(2,benN*1);
+    if(hidN) A+=Math.min(1,hidN*0.5);
+    if(ganHas(xEl)) A+=1;
+    var kf=false;
+    SANHE.forEach(function(j){ if(j[3]===xEl&&j.slice(0,3).every(function(z){ return C.zhis.indexOf(z)>=0&&tri.indexOf(z)<0; })) kf=true; });
+    SANHUI.forEach(function(j){ if(j[3]===xEl&&j.slice(0,3).every(function(z){ return C.zhis.indexOf(z)>=0&&tri.indexOf(z)<0; })) kf=true; });
+    if(kf) A+=1.5;
+    var pm=C.zhis.indexOf(mid);
+    if(a.L===2){ A+=0.5; tie=true; }
+    else if(pm<0){ A+=0.5; tie=true; }
+    else { var d=Math.abs(a.pos-pm); if(d===1){ A+=1.5; tie=true; } else if(d===2){ } else { A-=1; } }
+    var keX=proElemAfter(xEl,3),rest=0,res=false;
+    if(C.zhis.some(function(z){ return tri.indexOf(z)<0&&eleOfZhi(z)===keX; })){ rest+=1.5; res=true; }
+    if(ganHas(keX)){ rest+=1; res=true; }
+    if(rest) A-=Math.min(2.5,rest);
+    var bridge=null;
+    if(proElemAfter(proElemAfter(xEl,1),1)===midEl) bridge=proElemAfter(xEl,1);
+    var bd=0;
+    if(bridge){
+      if(C.zhis.some(function(z){ return tri.indexOf(z)<0&&eleOfZhi(z)===bridge; })) bd=1.5;
+      else if(ganHas(bridge)||C.zhis.some(function(z){ return tri.indexOf(z)<0&&hiddenHas(z,bridge); })) bd=1;
+      if(bd){ A-=bd; res=true; }
+    }
+    var he=false;
+    function chkY(y,Ly){ if(y==null||tri.indexOf(y)>=0||y===x) return false;
+      if(proPair(y,x,LIUHE)&&Ly>=a.L) return true;
+      if(proPair(y,mid,LIUHE)) return true;
+      return false; }
+    if(C.zhis.some(function(y){ return chkY(y,0); })) he=true;
+    if(!he)(zs||[]).forEach(function(y){ if(chkY(y,2)) he=true; });
+    if(he){ A-=2; res=true; }
+    var rel=+(A-D).toFixed(2),lvl;
+    if(A<=0) lvl=0;
+    else if(tie&&A>=3&&rel>=T2) lvl=2;
+    else if(rel>=T1) lvl=1;
+    else lvl=0;
+    var cand={lvl:lvl,k:lvl===2?0.55:(lvl===1?0.75:1),atk:+A.toFixed(2),def:+D.toFixed(2),rel:rel,mid:mid,kind:kind,by:x,L:a.L,rescue:res,tie:tie};
+    if(!best||cand.lvl>best.lvl||(cand.lvl===best.lvl&&cand.rel>best.rel)) best=cand;
+  });
+  return best;
+}
+
 function stageEffect(A,u,e,opt){
+  var __jcs={}, __ALLJU=[].concat(SANHUI,SANHE);
   opt=opt||{};
   var g=u.gan, z=u.zhi, ge=GAN_ELEM[g], ze=eleOfZhi(z);
   var r={tou0:false,touAfter:false,root0:0,rootAfter:0,types:[],fan:false,boost:false};
@@ -969,6 +1098,22 @@ function stageEffect(A,u,e,opt){
             if(jus[q].e===e){ r.boost=true; } else { f=0; tp="会"; }
             break;
           }
+        }
+      }
+      /* 岁运支冲原局已成局的中神：按古籍双方气势裁定冲而不破 / 动摇 / 破局 */
+      if(isChongZ(z,t)){
+        var __tri=null;
+        for(var __qi=0;__qi<__ALLJU.length;__qi++){
+          var __t0=__ALLJU[__qi].slice(0,3);
+          if(__t0[1]===t && __t0.every(function(x){return A.zhis.indexOf(x)>=0;})){ __tri=__t0; break; }
+        }
+        if(__tri){
+          var __ck=__tri.join('-');
+          if(!__jcs[__ck]) __jcs[__ck]=proJuChongState({gans:A.gans,zhis:A.zhis,mE:eleOfZhi(A.zhis[1])},__tri,[z]);
+          var __jc=__jcs[__ck];
+          if(__jc.lvl===0){ f=1; tp=""; }      /* 冲而不破：中神根不动，成局照常 */
+          else if(__jc.lvl===1){ f=0.5; }      /* 动摇：根损减半 */
+          /* lvl2 破局：维持现行 f=0 拔根 */
         }
       }
       r.rootAfter+=w*f;
@@ -1998,6 +2143,14 @@ function run(){
   }
   dy.list.forEach(function(u,ki){
     var ge=GAN_ELEM[u.gan], ze=GAN_ELEM[GAN.indexOf(ZHI_MAIN[u.zhi])];
+    /* 大运干合日主：合化成立按化神定该运干有效五行（保守映射，保留从格 zeff 地支化神口径） */
+    var _huaGe=ge;
+    for(var _hi=0;_hi<PRO_GAN_HE.length;_hi++){ var _hp=PRO_GAN_HE[_hi];
+      var _other=(_hp[0]===b.dGan?_hp[1]:(_hp[1]===b.dGan?_hp[0]:-1));
+      if(_other>=0&&u.gan===_other&&proHeHuaOK({gans:gans,zhis:hz,mE:eleOfZhi(b.mZhi)},u.gan,u.zhi,b.dGan,_other)){
+        _huaGe=proHeHuaElem(b.dGan,_other); break;
+      }
+    }
     var hua=congSpec?heHuaClear(u.zhi):"", zeff=hua||ze;
     /* 从格 / 假从格：大运扶起「印比」（病神）→ 破格；地支已合化者不算 */
     var flip=(congSpec &&
@@ -2008,7 +2161,7 @@ function run(){
               (ge===ctrl||ge===controller||ze===ctrl||ze===controller));
     var hard2=((spec==="yinWang"||spec==="biWang") &&
               (ge===dE||ge===producer||ze===dE||ze===producer));
-    dvals.push(dcft(ge)*0.45+dcft(zeff)*0.55);
+    dvals.push(dcft(_huaGe)*0.45+dcft(zeff)*0.55);
     dganL.push(GAN[u.gan]+ZHI[u.zhi]);
     dstageL.push(STAGE[ki][0]);
     if(flip) flipStages.push(ki);
